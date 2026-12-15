@@ -28,7 +28,6 @@
   transition: opacity 1.2s var(--ease);
 }
 .hero__name--two span { display: block; }
-.hero__name--two span + span { margin-top: .24em; }
 .hero--gl .hero__name { opacity: 0; }
 
 /* the five faces in the photo: invisible links, a small name tag on hover or focus (placed by src/home/faces.js) */

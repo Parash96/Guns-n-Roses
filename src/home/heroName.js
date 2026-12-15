@@ -66,6 +66,12 @@ export function initHeroName(hero) {
     el.style.fontSize = `${fs.toFixed(2)}px`;
     el.style.left = `${((rect.left + rect.width / 2) * W).toFixed(1)}px`;
     el.style.top = `${(rect.top * H - inkTop).toFixed(1)}px`;
+    if (two) {
+      // the 3D lines sit 1.55 units apart, where one line's ink is ~1.52 units tall:
+      // pitch the second line from the measured ink height, not from the em
+      const inkH = (m0.actualBoundingBoxAscent + m0.actualBoundingBoxDescent) * k;
+      lines[1].style.marginTop = `${(inkH * (1.55 / 1.519) - fs).toFixed(1)}px`;
+    } else lines[1].style.marginTop = '';
     el.classList.add('is-placed');
   }
   fit();
