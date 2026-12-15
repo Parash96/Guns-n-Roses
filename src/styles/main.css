@@ -256,6 +256,42 @@ body.wm-hide::before { opacity: 0; }
   .roster ul { gap: .2rem .8rem; font-size: .6rem; }
 }
 
+/* ---------- photo credits page (credits.html) ---------- */
+.credits-intro {
+  padding: clamp(7rem, 18vh, 11rem) var(--pad) clamp(2.5rem, 6vh, 4rem); max-width: 80rem;
+  background: radial-gradient(ellipse 50% 60% at 10% 85%, rgba(179, 18, 27, .18), transparent 70%);
+}
+.credits-intro__title {
+  margin: 0 0 1.6rem; font-family: var(--display); font-weight: 400; text-transform: uppercase;
+  font-size: clamp(3rem, 9vw, 8.5rem); line-height: .88;
+}
+.credits-intro__title > span { display: block; }
+.credits-intro__title > span:last-child { color: var(--blood-hot); }
+.credits-intro__note { max-width: 46rem; color: var(--bone-dim); font-size: .92rem; line-height: 1.6; margin: 0; }
+.credits { padding: 0 var(--pad) clamp(4rem, 10vh, 7rem); max-width: 80rem; }
+.credits__list { list-style: none; margin: 0; padding: 0; counter-reset: credit; border-top: 1px solid #2a2622; }
+.credit { counter-increment: credit; position: relative; padding: 1.6rem 0 1.6rem 3.4rem; border-bottom: 1px solid #2a2622; }
+.credit::before {
+  content: counter(credit, decimal-leading-zero); position: absolute; left: 0; top: 1.75rem;
+  font-family: var(--mono); font-size: .72rem; letter-spacing: .14em; color: var(--blood-text);
+}
+.credit__title { margin: 0 0 .8rem; font-family: var(--display); font-weight: 400; text-transform: uppercase; font-size: clamp(1.15rem, 2.2vw, 1.6rem); line-height: 1.1; letter-spacing: .01em; }
+.credit__title a { color: var(--bone); text-decoration: none; }
+.credit__title a:hover, .credit__title a:focus-visible { color: var(--blood-text); }
+.credit__meta { display: grid; grid-template-columns: 6.5rem 1fr; gap: .35rem 1rem; margin: 0; font-size: .8rem; line-height: 1.5; color: var(--bone-dim); }
+.credit__meta dt { font-family: var(--mono); font-size: .66rem; letter-spacing: .16em; text-transform: uppercase; color: var(--bone-dim); padding-top: .15em; }
+.credit__meta dd { margin: 0; color: var(--bone); }
+.credit__meta a { color: var(--bone); text-decoration-color: var(--blood-hot); text-underline-offset: 3px; }
+.credits__back { margin: 2.5rem 0 0; font-family: var(--mono); font-size: .75rem; letter-spacing: .14em; text-transform: uppercase; }
+.credits__back a { color: var(--bone); text-decoration-color: var(--blood-hot); text-underline-offset: 4px; }
+.footer__index a[aria-current='page'] { color: var(--blood-text); }
+@media (max-width: 640px) {
+  .credit { padding-left: 0; padding-top: 2.6rem; }
+  .credit::before { top: 1.4rem; }
+  .credit__meta { grid-template-columns: 1fr; gap: .1rem; }
+  .credit__meta dd { margin-bottom: .55rem; }
+}
+
 /* ---------- footer ---------- */
 .footer { padding: 6rem var(--pad) 3rem; border-top: 1px solid #2a2622; color: var(--bone-dim); font-size: .85rem; }
 .footer__big {

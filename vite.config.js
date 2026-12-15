@@ -40,6 +40,7 @@ export default defineConfig({
         member: resolve(import.meta.dirname, 'member.html'),
         albums: resolve(import.meta.dirname, 'albums.html'),
         timeline: resolve(import.meta.dirname, 'timeline.html'),
+        credits: resolve(import.meta.dirname, 'credits.html'),
       },
       output: {
         codeSplitting: {

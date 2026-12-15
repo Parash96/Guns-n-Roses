@@ -18,7 +18,7 @@ import { initHero } from './home/hero.js';
 import { initFaces } from './home/faces.js';
 import { initOrigins } from './home/origins.js';
 import { initLive } from './home/live.js';
-import { renderCredits } from './home/credits.js';
+import { initHeroArt } from './home/heroArt.js';
 
 const memberUrl = (id) => `${import.meta.env.BASE_URL}member.html?id=${id}`;
 
@@ -56,13 +56,13 @@ initFx(); // whammy gallery, tour paper, the pit, cursor smoke (all lazy)
 // ---------- chapters ----------
 initHero(document.querySelector('.hero'));
 const faces = initFaces(document.querySelector('.hero'));
+const heroArt = initHeroArt(document.querySelector('.hero')); // guns left, roses right: a layer over the stage, placed from the photo's rect
 // the emblem watermark (body::before) stays off the hero photo; it fades in once the hero is half gone
 // (root = the lower half of the viewport: hidden while the hero reaches below the middle)
 new IntersectionObserver(([e]) => document.body.classList.toggle('wm-hide', e.isIntersecting), { rootMargin: '-50% 0px 0px 0px' })
   .observe(document.querySelector('.hero'));
 initOrigins(document.querySelector('[data-origins]'));
 initLive(document.querySelector('[data-live]'));
-renderCredits(document.querySelector('[data-credits]'));
 
 // ---------- albums teaser (built separately as src/home-albums.js; optional here) ----------
 {
@@ -103,8 +103,8 @@ if (canWebGL) {
   const stageEl = document.querySelector('[data-stage]');
   import('./three/stage.js').then(async ({ createStage }) => {
     const photo = `${import.meta.env.BASE_URL}photos/${isMobile ? 'band-1987-960' : 'band-1987'}.webp`;
-    const stage = await createStage(stageEl, { photo, onPhotoRect: (r) => faces.setRect(r) });
-    stage.photoReady.then(() => document.querySelector('.hero').classList.add('hero--gl'));
+    const stage = await createStage(stageEl, { photo, onPhotoRect: (r) => { faces.setRect(r); heroArt.setRect(r); } });
+    stage.photoReady.then(() => { document.querySelector('.hero').classList.add('hero--gl'); heroArt.play(); });
     ScrollTrigger.create({ trigger: '.hero', start: 'top top', end: 'bottom top', onUpdate: (s) => { stage.setScroll(s.progress); faces.setScroll(s.progress); } });
   }).catch((err) => console.warn('Stage unavailable:', err));
 
