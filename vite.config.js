@@ -1,0 +1,53 @@
+import { defineConfig } from 'vite';
+import { resolve } from 'node:path';
+import { readdirSync, existsSync } from 'node:fs';
+
+const MODELS_DIR = resolve(import.meta.dirname, 'public/models');
+
+/**
+ * virtual:models — the list of member ids that have a public/models/<id>.glb.
+ * Checked at build/dev time so the browser never requests a model that isn't there.
+ */
+function modelsManifest() {
+  const id = 'virtual:models';
+  const resolved = '\0' + id;
+  const list = () => (existsSync(MODELS_DIR) ? readdirSync(MODELS_DIR).filter((f) => f.endsWith('.glb')).map((f) => f.slice(0, -4)) : []);
+  return {
+    name: 'models-manifest',
+    resolveId: (s) => (s === id ? resolved : null),
+    load: (s) => (s === resolved ? `export default ${JSON.stringify(list())};` : null),
+    configureServer(server) {
+      const refresh = (file) => {
+        if (!file.startsWith(MODELS_DIR)) return;
+        const mod = server.moduleGraph.getModuleById(resolved);
+        if (mod) server.moduleGraph.invalidateModule(mod);
+        server.ws.send({ type: 'full-reload' });
+      };
+      server.watcher.add(MODELS_DIR);
+      server.watcher.on('add', refresh);
+      server.watcher.on('unlink', refresh);
+    },
+  };
+}
+
+export default defineConfig({
+  appType: 'mpa',
+  plugins: [modelsManifest()],
+  build: {
+    rollupOptions: {
+      input: {
+        main: resolve(import.meta.dirname, 'index.html'),
+        member: resolve(import.meta.dirname, 'member.html'),
+      },
+      output: {
+        codeSplitting: {
+          groups: [
+            { name: 'three', test: /node_modules[\\/]three[\\/]/ },
+            { name: 'motion', test: /node_modules[\\/](gsap|lenis)[\\/]/ },
+          ],
+        },
+      },
+    },
+    chunkSizeWarningLimit: 700, // three.js core is ~600 kB minified; it loads lazily after first paint
+  },
+});

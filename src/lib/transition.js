@@ -1,0 +1,54 @@
+import { gsap } from 'gsap';
+import { reducedMotion } from './env.js';
+
+const KEY = 'amp-transition';
+
+/**
+ * "Amp powering on": flicker, valve-glow hum light, then a wipe.
+ * leave(url) plays the out half and navigates; arrive() plays the in half.
+ */
+export function ampLeave(url, { beforeWipe } = {}) {
+  const amp = document.querySelector('[data-amp]');
+  if (reducedMotion || !amp) { location.href = url; return; }
+  sessionStorage.setItem(KEY, '1');
+  const glow = amp.querySelector('.amp__glow');
+  const wipe = amp.querySelector('.amp__wipe');
+  amp.classList.add('is-on');
+  const tl = gsap.timeline({ onComplete: () => { location.href = url; } });
+  tl.set(glow, { opacity: 0, scaleX: 0.2 })
+    // flicker
+    .to(glow, { opacity: 0.9, duration: 0.05 })
+    .to(glow, { opacity: 0.1, duration: 0.05 })
+    .to(glow, { opacity: 0.7, duration: 0.04 })
+    .to(glow, { opacity: 0.05, duration: 0.08 })
+    // hum light warms up
+    .to(glow, { opacity: 1, scaleX: 1, duration: 0.45, ease: 'power2.out' })
+    .add(() => beforeWipe && beforeWipe())
+    .fromTo(wipe, { clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0% 0)', duration: 0.45, ease: 'power3.inOut' }, '-=0.15')
+    .to(glow, { opacity: 0.35, scaleY: 0.4, duration: 0.25 }, '-=0.2');
+}
+
+export function ampArrive() {
+  const amp = document.querySelector('[data-amp]');
+  const incoming = sessionStorage.getItem(KEY) === '1';
+  sessionStorage.removeItem(KEY);
+  document.documentElement.classList.remove('amp-incoming');
+  if (!amp || !incoming || reducedMotion) return Promise.resolve(false);
+  const glow = amp.querySelector('.amp__glow');
+  const wipe = amp.querySelector('.amp__wipe');
+  amp.classList.add('is-on');
+  return new Promise((resolve) => {
+    gsap.timeline({ onComplete: () => { amp.classList.remove('is-on'); resolve(true); } })
+      .set(wipe, { clipPath: 'inset(0 0 0% 0)' })
+      .set(glow, { opacity: 0.6, scaleX: 1, scaleY: 0.5 })
+      .to(glow, { opacity: 0.15, duration: 0.06 })
+      .to(glow, { opacity: 0.8, duration: 0.05 })
+      .to(wipe, { clipPath: 'inset(100% 0 0% 0)', duration: 0.7, ease: 'power3.inOut' })
+      .to(glow, { opacity: 0, duration: 0.5 }, '-=0.5');
+  });
+}
+
+/** Call from an inline-free early point to keep the screen covered on arrival. */
+export function markIncoming() {
+  if (sessionStorage.getItem(KEY) === '1' && !reducedMotion) document.documentElement.classList.add('amp-incoming');
+}

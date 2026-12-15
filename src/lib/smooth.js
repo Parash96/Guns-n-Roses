@@ -1,0 +1,29 @@
+import Lenis from 'lenis';
+import { gsap } from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { reducedMotion } from './env.js';
+
+gsap.registerPlugin(ScrollTrigger);
+
+/** Lenis smooth scrolling wired into GSAP's ticker. Off for reduced motion. */
+export function initSmooth() {
+  if (reducedMotion) return null;
+  const lenis = new Lenis({ lerp: 0.1, smoothWheel: true });
+  lenis.on('scroll', ScrollTrigger.update);
+  gsap.ticker.add((t) => lenis.raf(t * 1000));
+  gsap.ticker.lagSmoothing(0);
+  // in-page anchors go through Lenis
+  document.querySelectorAll('a[href^="#"], a[href^="/#"]').forEach((a) => {
+    a.addEventListener('click', (e) => {
+      const hash = a.getAttribute('href').replace(/^\//, '');
+      if (location.pathname !== '/' && a.getAttribute('href').startsWith('/#')) return;
+      const el = document.querySelector(hash);
+      if (!el) return;
+      e.preventDefault();
+      lenis.scrollTo(el, { offset: 0, duration: 1.4 });
+    });
+  });
+  return lenis;
+}
+
+export { gsap, ScrollTrigger };
