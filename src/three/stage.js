@@ -289,7 +289,7 @@ export async function createStage(container, opts = {}) {
     // keep the title filling the frame width
     camera.fov = isNarrow ? 52 : camera.aspect < 1.4 ? 46 : 38;
     camera.updateProjectionMatrix();
-    if (photo) photo.fit(camera);
+    if (photo) { photo.fit(camera); opts.onPhotoRect?.(photo.rect); }
   }
   resize();
   window.addEventListener('resize', resize);

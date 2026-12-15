@@ -31,12 +31,7 @@ if (m.chapters?.length) {
         <h3 id="ch-${i}">${esc(c.title)}</h3>
         ${c.body.map((p) => `<p>${esc(p)}</p>`).join('')}
       </section>`).join('')}
-    <section class="story__sources" aria-labelledby="src-title">
-      <h3 id="src-title">Sources</h3>
-      <p>Written in our own words from public sources. Facts only; corrections welcome.</p>
-      <ol>${m.sources.map((s) => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.label)}</a></li>`).join('')}</ol>
-      <a class="back flap" href="/#band">← Back to the band</a>
-    </section>`);
+    <p class="story__end"><a class="back flap" href="/#band">← Back to the band</a></p>`);
 } else {
   story.insertAdjacentHTML('beforeend', `
     <section class="story__soon">

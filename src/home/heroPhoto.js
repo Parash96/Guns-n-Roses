@@ -4,7 +4,7 @@
 // The photo hangs on a plane fixed to the camera, between the stage's back layer
 // (fog, amps, far embers) and its front layer (chrome title, mic stand, near
 // embers, light cones). One fragment shader does the rest:
-//   - grade: tritone ink → blood → bone, with a little of the original colour;
+//   - colour: the photo's own, with a touch of contrast, a neutral vignette and grain;
 //   - depth: a soft hand-drawn silhouette mask lifts the five off the red backdrop,
 //     so the pointer shifts them a little against it (2.5D parallax), and the
 //     backdrop turns half-transparent so the stage lights show through behind;
@@ -105,14 +105,11 @@ export function createBandPhoto({ src, reducedMotion = false, mobile = false }) 
         vec2 m = texture2D(uMask, uv).rg;
         float band = m.r;
 
-        vec3 src = texture2D(uMap, uv).rgb;
-        float lum = dot(src, vec3(0.299, 0.587, 0.114));
-        lum = smoothstep(0.03, 0.92, lum);
-        // linear-light colours, kept under the bloom threshold (only the ember blooms)
-        vec3 ink = vec3(0.004, 0.003, 0.003), blood = vec3(0.30, 0.012, 0.016), bone = vec3(0.62, 0.55, 0.44);
-        vec3 tri = mix(ink, blood, smoothstep(0.0, 0.5, lum));
-        tri = mix(tri, bone, smoothstep(0.42, 1.0, lum));
-        vec3 col = mix(tri, src * src * 0.7, 0.16); // a trace of the original colour (src^2 ~ linear)
+        // natural colour: the photo as it is, with a touch of contrast (no colour grade)
+        vec3 src = texture2D(uMap, uv).rgb;            // linear (sRGB texture)
+        vec3 p = sqrt(src);                             // ~perceptual
+        p = clamp((p - 0.5) * 1.06 + 0.5, 0.0, 1.0);
+        vec3 col = p * p * 0.78;                        // back to linear, kept under the bloom threshold
 
         // the backdrop sinks back so the stage shows through
         col *= mix(0.42, 1.0, band);
@@ -122,7 +119,7 @@ export function createBandPhoto({ src, reducedMotion = false, mobile = false }) 
         float sweepPos = mix(-0.4, 1.6, smoothstep(0.0, 0.45, cycle));
         float d = (uv.x * 0.85 + (1.0 - uv.y) * 0.35) - sweepPos;
         float sweep = exp(-d * d / 0.012) * smoothstep(0.0, 0.05, cycle) * (1.0 - smoothstep(0.4, 0.45, cycle));
-        col += bone * sweep * 0.22 * (0.4 + 0.6 * band) * uMotion;
+        col += vec3(0.6) * sweep * 0.16 * (0.4 + 0.6 * band) * uMotion;
         float flick = 1.0 - 0.05 * uMotion * smoothstep(0.55, 1.0, noise(vec2(t * 1.6, 3.0)));
         col *= flick;
 
@@ -149,9 +146,13 @@ export function createBandPhoto({ src, reducedMotion = false, mobile = false }) 
           smoke += f * (1.0 - smoothstep(0.04, 0.30, h)) * mix(1.0, 0.55, fk);
         }
         smoke = clamp(smoke, 0.0, 1.0) * smoothstep(0.0, 0.004, h);
-        col = mix(col, vec3(0.42, 0.40, 0.38), smoke * 0.75);
+        col = mix(col, vec3(0.40), smoke * 0.75);
 
         col += emberCol * (core * 1.4 + halo * 0.25) * drag * uHot;
+
+        // a soft vignette, neutral
+        vec2 vd = (vUv - 0.5) * vec2(1.0, 1.15);
+        col *= 1.0 - 0.28 * smoothstep(0.25, 0.75, length(vd));
 
         // grain (stepped at 24 fps so it reads as film)
         float gt = floor(t * 24.0) * uMotion;
@@ -201,10 +202,15 @@ export function createBandPhoto({ src, reducedMotion = false, mobile = false }) 
     }
     mesh.scale.set(h * photoAspect, h, 1);
     mesh.position.set(x, y, -DIST);
+    // where the photo sits on screen, as fractions of the canvas (for the face hotspots)
+    const w = h * photoAspect;
+    rect.left = (x - w / 2) / W + 0.5; rect.top = 0.5 - (y + h / 2) / H;
+    rect.width = w / W; rect.height = h / H;
   }
+  const rect = { left: 0, top: 0, width: 1, height: 1 };
 
   return {
-    mesh, ready, fit,
+    mesh, ready, fit, rect,
     update(t, pointer, scroll) {
       mat.uniforms.uTime.value = t;
       mat.uniforms.uPointer.value.lerp(pointer, 0.06);

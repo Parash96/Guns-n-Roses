@@ -301,9 +301,7 @@ html.amp-incoming .amp__wipe { clip-path: inset(0 0 0 0); }
 }
 .story__ch .chapter__num { margin-bottom: 1rem; }
 .story__ch p { max-width: 36rem; color: #cfc7b7; margin: 0 0 1rem; }
-.story__sources { border-top: 1px solid #2a2622; padding-top: 2rem; font-size: .78rem; color: var(--bone-dim); }
-.story__sources h3 { font-family: var(--mono); font-size: .75rem; letter-spacing: .2em; text-transform: uppercase; color: var(--bone); }
-.story__sources li { margin-bottom: .4rem; }
+.story__end { border-top: 1px solid #2a2622; padding-top: 2rem; margin: 0; }
 .story__look { list-style: none; padding: 0; margin: 2rem 0; display: grid; gap: .5rem; font-size: .85rem; color: #cfc7b7; }
 .story__look li::before { content: '— '; color: var(--blood-text); }
 .story__soon { min-height: 70svh; display: flex; flex-direction: column; justify-content: center; }
