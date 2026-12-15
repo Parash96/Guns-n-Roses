@@ -1,9 +1,9 @@
 // Origins: the Strip in 1985. Background: neon signs and xerox flyers on four
 // layers that drift at different depths, under a flickering street light.
 // Foreground: a slam headline with a scrambled year, words that brighten as you
-// scroll, the five (1987 crops) wiping in with their names scrambling into place,
-// a big per-letter "Sunset Strip", and the club photos sliding and masking in
-// with parallax. Phones get shorter moves; reduced motion leaves everything still.
+// scroll, a big per-letter "Sunset Strip", the club photos sliding and masking in
+// with parallax, and last the five (1987 crops, each a link to its member page)
+// wiping in with their names scrambling into place, right above the band ring. Phones get shorter moves; reduced motion leaves everything still.
 import { gsap, ScrollTrigger } from '../lib/smooth.js';
 import { reducedMotion, isMobile } from '../lib/env.js';
 import { slamLines, scrubWords, scramble, dropChars } from './text.js';
@@ -36,7 +36,8 @@ export function initOrigins(root) {
     ScrollTrigger.create({
       trigger: root.querySelector('.five__list'), start: 'top 82%', once: true,
       onEnter: () => {
-        gsap.to(cards, { clipPath: 'inset(0% 0% 0% 0%)', duration: 1.1, ease: 'power4.inOut', stagger: 0.11 });
+        // clear the clip once in, so the hover lift and focus ring are not cut off
+        gsap.to(cards, { clipPath: 'inset(0% 0% 0% 0%)', duration: 1.1, ease: 'power4.inOut', stagger: 0.11, clearProps: 'clipPath' });
         cards.forEach((c, i) => scramble(c.querySelector('[data-scramble]'), { delay: 0.35 + i * 0.11, duration: 0.8 }));
       },
     });

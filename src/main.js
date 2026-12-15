@@ -1,5 +1,6 @@
-// Home page: hero (the original five on the smoky stage), Origins, marquee,
-// member ring, albums teaser, flyers, Live, tour paper, the pit.
+// Home page: hero (the original five on the smoky stage, each face a link),
+// Origins (ending on the five), member ring, albums teaser, marquee, flyers,
+// Live, tour paper, the pit.
 import '@fontsource/anton/400.css';
 import '@fontsource/ibm-plex-mono/400.css';
 import '@fontsource/ibm-plex-mono/500.css';
@@ -14,6 +15,7 @@ import { reducedMotion, isMobile, webglAvailable } from './lib/env.js';
 import { members } from './data/members.js';
 import { initFx } from './fx/index.js';
 import { initHero } from './home/hero.js';
+import { initFaces } from './home/faces.js';
 import { initOrigins } from './home/origins.js';
 import { initLive } from './home/live.js';
 import { renderCredits } from './home/credits.js';
@@ -53,6 +55,7 @@ initFx(); // whammy gallery, tour paper, the pit, cursor smoke (all lazy)
 
 // ---------- chapters ----------
 initHero(document.querySelector('.hero'));
+const faces = initFaces(document.querySelector('.hero'));
 // the emblem watermark (body::before) stays off the hero photo; it fades in once the hero is half gone
 // (root = the lower half of the viewport: hidden while the hero reaches below the middle)
 new IntersectionObserver(([e]) => document.body.classList.toggle('wm-hide', e.isIntersecting), { rootMargin: '-50% 0px 0px 0px' })
@@ -100,9 +103,9 @@ if (canWebGL) {
   const stageEl = document.querySelector('[data-stage]');
   import('./three/stage.js').then(async ({ createStage }) => {
     const photo = `${import.meta.env.BASE_URL}photos/${isMobile ? 'band-1987-960' : 'band-1987'}.webp`;
-    const stage = await createStage(stageEl, { photo });
+    const stage = await createStage(stageEl, { photo, onPhotoRect: (r) => faces.setRect(r) });
     stage.photoReady.then(() => document.querySelector('.hero').classList.add('hero--gl'));
-    ScrollTrigger.create({ trigger: '.hero', start: 'top top', end: 'bottom top', onUpdate: (s) => stage.setScroll(s.progress) });
+    ScrollTrigger.create({ trigger: '.hero', start: 'top top', end: 'bottom top', onUpdate: (s) => { stage.setScroll(s.progress); faces.setScroll(s.progress); } });
   }).catch((err) => console.warn('Stage unavailable:', err));
 
   const ringEl = document.querySelector('[data-ring]');
