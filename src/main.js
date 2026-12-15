@@ -1,20 +1,28 @@
-// Home page: hero stage, slam chapters, marquee, member ring.
+// Home page: hero (the original five on the smoky stage), Origins, marquee,
+// member ring, albums teaser, flyers, Live, tour paper, the pit.
 import '@fontsource/anton/400.css';
 import '@fontsource/ibm-plex-mono/400.css';
 import '@fontsource/ibm-plex-mono/500.css';
 import './styles/main.css';
+import './styles/home.css';
 import { initSmooth, gsap, ScrollTrigger } from './lib/smooth.js';
 import { initSplitFlap } from './lib/splitflap.js';
 import { initSlams } from './lib/slam.js';
 import { ampLeave, ampArrive, initExitTransitions } from './lib/transition.js';
 import { initNavBackdrop } from './lib/nav.js';
-import { reducedMotion, webglAvailable } from './lib/env.js';
+import { reducedMotion, isMobile, webglAvailable } from './lib/env.js';
 import { members } from './data/members.js';
 import { initFx } from './fx/index.js';
+import { initHero } from './home/hero.js';
+import { initOrigins } from './home/origins.js';
+import { initLive } from './home/live.js';
+import { renderCredits } from './home/credits.js';
 
 const memberUrl = (id) => `${import.meta.env.BASE_URL}member.html?id=${id}`;
 
 const lenis = initSmooth();
+// pins (the band ring, the Live road) change the page height on every refresh: keep Lenis's limits in step
+if (lenis) ScrollTrigger.addEventListener('refresh', () => lenis.resize());
 
 // Arriving with a hash (e.g. /#pit from another page): pinned sections change the
 // layout after load, so land on the target again once the layout has settled.
@@ -43,16 +51,18 @@ initExitTransitions();
 initNavBackdrop();
 initFx(); // whammy gallery, tour paper, the pit, cursor smoke (all lazy)
 
-// ---------- pinned chapters ----------
-if (!reducedMotion) {
-  document.querySelectorAll('[data-chapter]').forEach((ch) => {
-    const pin = ch.querySelector('.chapter__pin');
-    ScrollTrigger.create({ trigger: ch, start: 'top top', end: '+=70%', pin, pinSpacing: true });
-    gsap.from(ch.querySelectorAll('.chapter__body p, .chapter__facts li, .btn'), {
-      y: 40, opacity: 0, stagger: 0.08, duration: 0.8, ease: 'power3.out',
-      scrollTrigger: { trigger: ch, start: 'top 55%' },
-    });
-  });
+// ---------- chapters ----------
+initHero(document.querySelector('.hero'));
+initOrigins(document.querySelector('[data-origins]'));
+initLive(document.querySelector('[data-live]'));
+renderCredits(document.querySelector('[data-credits]'));
+
+// ---------- albums teaser (built separately as src/home-albums.js; optional here) ----------
+{
+  const el = document.querySelector('[data-home-albums]');
+  const m = import.meta.glob('./home-albums.js');
+  const load = m['./home-albums.js'];
+  if (el && load) load().then((mod) => mod.mountHomeAlbums(el)).then(() => ScrollTrigger.refresh()).catch((err) => console.warn('Albums teaser unavailable:', err));
 }
 
 // ---------- marquee: endless loop, sped up by scroll velocity ----------
@@ -85,7 +95,9 @@ const canWebGL = webglAvailable();
 if (canWebGL) {
   const stageEl = document.querySelector('[data-stage]');
   import('./three/stage.js').then(async ({ createStage }) => {
-    const stage = await createStage(stageEl);
+    const photo = `${import.meta.env.BASE_URL}photos/${isMobile ? 'band-1987-960' : 'band-1987'}.webp`;
+    const stage = await createStage(stageEl, { photo });
+    stage.photoReady.then(() => document.querySelector('.hero').classList.add('hero--gl'));
     ScrollTrigger.create({ trigger: '.hero', start: 'top top', end: 'bottom top', onUpdate: (s) => stage.setScroll(s.progress) });
   }).catch((err) => console.warn('Stage unavailable:', err));
 
@@ -107,7 +119,7 @@ if (canWebGL) {
     });
     // scrolling through the pinned band section spins the ring
     ScrollTrigger.create({
-      trigger: '.band', start: 'top top', end: '+=120%', pin: '.band__pin',
+      trigger: '.band', start: 'top top', end: '+=120%', pin: '.band__pin', refreshPriority: 1, // created late, but sits above the Live pin
       onUpdate: (self) => { if (!reducedMotion) ring.nudge(self.getVelocity() / 2200 * 0.25); },
     });
     ScrollTrigger.refresh();
