@@ -1,0 +1,63 @@
+/* ---------- Home: album drums teaser (src/home-albums.js) ---------- */
+.ha {
+  position: relative; border-top: 1px solid #2a2622;
+  background:
+    radial-gradient(ellipse 55% 45% at 50% 58%, rgba(179, 18, 27, .2), transparent 70%),
+    var(--ink);
+}
+/* the track is tall so the carousel can turn while the stage sticks */
+.ha--scroll .ha__track { height: 280svh; }
+.ha__sticky {
+  min-height: 100svh; padding: clamp(5.5rem, 12vh, 7.5rem) var(--pad) clamp(1.5rem, 4vh, 3rem);
+  display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; overflow: hidden;
+}
+.ha--scroll .ha__sticky { position: sticky; top: 0; height: 100svh; }
+
+.ha__head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: .5rem 2rem; }
+.ha__head .chapter__num { flex: 1 0 100%; margin: 0 0 .6rem; }
+.ha__title {
+  margin: 0; font-family: var(--display); font-weight: 400; text-transform: uppercase;
+  font-size: clamp(2.6rem, 6.4vw, 6.4rem); line-height: .9; letter-spacing: -.005em;
+}
+.ha__title span { display: inline-block; }
+.ha__title span:last-child { color: var(--blood-hot); }
+.ha__all {
+  font-size: .78rem; letter-spacing: .18em; text-transform: uppercase; text-decoration: none; color: var(--bone);
+  border-bottom: 2px solid var(--blood-hot); padding: .2rem 0; white-space: nowrap; transition: color .2s;
+}
+.ha__all span { display: inline-block; transition: transform .25s var(--ease); }
+.ha__all:hover, .ha__all:focus-visible { color: var(--blood-hot); }
+.ha__all:hover span, .ha__all:focus-visible span { transform: translateX(.35rem); }
+
+.ha__stage { position: relative; min-height: 18rem; margin: 1rem calc(-1 * var(--pad)) 0; touch-action: pan-y; }
+.ha__stage .cyl-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* before (or without) WebGL: a quiet placeholder groove */
+.ha__stage::before {
+  content: ''; position: absolute; left: 50%; top: 50%; width: min(26vh, 40vw); aspect-ratio: 1; border-radius: 50%;
+  transform: translate(-50%, -50%); opacity: .5; transition: opacity .5s;
+  background: radial-gradient(circle, var(--blood) 0 30%, transparent 31%), repeating-radial-gradient(circle, #121110 0 2px, #1d1b19 3px 4px);
+}
+.ha.is-3d .ha__stage::before { opacity: 0; }
+
+.ha__now {
+  margin: .4rem 0 1rem; text-align: center; font-size: .78rem; letter-spacing: .16em; text-transform: uppercase; color: var(--bone-dim);
+  min-height: 1.6em;
+}
+.ha__now b { color: var(--blood-hot); font-weight: 500; margin-right: .4rem; }
+.ha__now span { color: var(--bone); }
+.ha__now i { font-style: normal; margin-left: .4rem; }
+
+.ha__list {
+  list-style: none; margin: 0; padding: 1rem 0 0; border-top: 1px solid #2a2622;
+  display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem 1.6rem;
+  font-size: .72rem; letter-spacing: .12em; text-transform: uppercase;
+}
+.ha__list a { color: var(--bone-dim); text-decoration: none; transition: color .2s; }
+.ha__list a b { color: var(--blood-hot); font-weight: 500; margin-right: .3rem; }
+.ha__list a:hover, .ha__list a:focus-visible, .ha__list a.is-on { color: var(--bone); }
+
+@media (max-width: 760px) {
+  .ha--scroll .ha__track { height: 220svh; }
+  .ha__sticky { padding-top: 6rem; }
+  .ha__list { gap: .45rem 1rem; font-size: .66rem; }
+}
