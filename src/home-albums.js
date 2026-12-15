@@ -26,7 +26,7 @@ export function mountHomeAlbums(el) {
     <div class="ha__track">
       <div class="ha__sticky">
         <header class="ha__head">
-          <p class="chapter__num">Records / 1987 → 2025</p>
+          <p class="chapter__num">02b / The records · 1987 → 2025</p>
           <h2 class="ha__title" id="ha-title"><span>Seven eras.</span> <span>Pick a record.</span></h2>
           <a class="ha__all" href="${import.meta.env.BASE_URL}albums.html">All albums <span aria-hidden="true">→</span></a>
         </header>

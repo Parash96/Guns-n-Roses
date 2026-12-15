@@ -40,7 +40,7 @@
 [data-scramble] { font-variant-numeric: tabular-nums; }
 
 /* ================= ORIGINS ================= */
-.origins { position: relative; border-top: 1px solid #2a2622; background: #070505; isolation: isolate; }
+.origins { position: relative; border-top: 1px solid #2a2622; background: #070505; isolation: isolate; overflow: clip; } /* clubs slide in from the sides */
 .origins__bg { position: sticky; top: 0; height: 100svh; margin-bottom: -100svh; overflow: hidden; z-index: 0; pointer-events: none; }
 .origins__night { position: absolute; inset: auto -5% 0 -5%; height: 62%; opacity: .5; }
 .origins__night img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 70%; filter: url(#tritone) blur(1.5px) brightness(.8); }
@@ -111,7 +111,7 @@
 .origins__scrub--end { margin: clamp(4rem, 12vh, 9rem) 0 0 auto; }
 .split__word { will-change: opacity; }
 
-.origins__label { font-size: .72rem; letter-spacing: .25em; text-transform: uppercase; color: var(--blood-hot); margin: 0 0 1.4rem; }
+.origins__label { font-size: .72rem; letter-spacing: .25em; text-transform: uppercase; color: var(--blood-text); margin: 0 0 1.4rem; }
 .five { margin-top: clamp(3rem, 10vh, 7rem); }
 .five__list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: clamp(.6rem, 1.4vw, 1.4rem); }
 .five__card figure { margin: 0; }
@@ -146,7 +146,7 @@
 .club--d .club__mask { aspect-ratio: 4 / 3; }
 .club__cap { display: grid; gap: .2rem; padding-top: .9rem; max-width: 30rem; }
 .club__name { font-family: var(--display); font-size: clamp(1.4rem, 2.6vw, 2.6rem); line-height: 1; text-transform: uppercase; color: var(--bone); }
-.club__where { font-size: .7rem; letter-spacing: .2em; text-transform: uppercase; color: var(--blood-hot); }
+.club__where { font-size: .7rem; letter-spacing: .2em; text-transform: uppercase; color: var(--blood-text); }
 .club__what { font-size: .85rem; color: #cfc7b7; }
 .club__credit { font-size: .64rem; color: var(--bone-dim); letter-spacing: .04em; }
 .origins__facts { position: relative; margin-top: clamp(4rem, 10vh, 7rem); }

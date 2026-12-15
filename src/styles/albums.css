@@ -27,7 +27,7 @@
 }
 .al-index a { text-decoration: none; color: var(--bone-dim); transition: color .2s; }
 .al-index a:hover, .al-index a:focus-visible { color: var(--bone); }
-.al-index b { color: var(--blood-hot); font-weight: 500; margin-right: .3rem; }
+.al-index b { color: var(--blood-text); font-weight: 500; margin-right: .3rem; }
 @media (max-width: 760px) {
   .al-intro__title, .al-intro__body { grid-column: 1 / -1; }
 }
@@ -40,7 +40,7 @@
 .era {
   position: relative; min-height: 100svh; overflow: hidden; isolation: isolate;
   background: var(--ink); color: var(--bone);
-  --accent: var(--blood-hot); --ink-on: var(--bone); --line: #2a2622;
+  --accent: var(--blood-text); --ink-on: var(--bone); --line: #2a2622;
 }
 .era__art { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
 .era__art i { position: absolute; display: block; font-style: normal; }
@@ -175,14 +175,14 @@ html:not(.al-pinned).has-drums .era__drum { height: min(46vh, 420px); }
 .al-dots button:hover span, .al-dots button:focus-visible span, .al-dots button[aria-current='true'] span { max-width: 12rem; }
 .al-dots button b { font-weight: 500; }
 .al-dots button[aria-current='true'] { color: var(--bone); }
-.al-dots button[aria-current='true'] b::before { content: '● '; color: var(--blood-hot); }
+.al-dots button[aria-current='true'] b::before { content: '● '; color: var(--blood-text); }
 @media (max-width: 1100px), (max-height: 640px) { .al-dots { display: none; } }
 
 /* ---------- ERA LOOKS (all original art: CSS only) ---------- */
 
 /* 01 Appetite: street-grit xerox */
 .era--appetite {
-  --accent: var(--blood-hot); --label-bg: #e9e1d0; --label-ink: #0b0a09;
+  --accent: var(--blood-text); --label-bg: #e9e1d0; --label-ink: #0b0a09;
   background-color: #0d0c0b;
   background-image:
     url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='x'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='4'/><feColorMatrix values='0 0 0 0 .91  0 0 0 0 .88  0 0 0 0 .82  0 0 0 -14 6.2'/></filter><rect width='100%' height='100%' filter='url(%23x)' opacity='.16'/></svg>"),
@@ -333,7 +333,7 @@ html:not(.al-pinned).has-drums .era__drum { height: min(46vh, 420px); }
 
 /* 07 Singles: the vault, reopened */
 .era--singles {
-  --accent: var(--blood-hot); --label-bg: #0b0a09; --label-ink: var(--blood-hot);
+  --accent: var(--blood-text); --label-bg: #0b0a09; --label-ink: var(--blood-hot);
   background:
     radial-gradient(ellipse 40% 40% at 74% 46%, rgba(224, 30, 38, .18), transparent 70%),
     #080707;

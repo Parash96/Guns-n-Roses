@@ -53,6 +53,10 @@ initFx(); // whammy gallery, tour paper, the pit, cursor smoke (all lazy)
 
 // ---------- chapters ----------
 initHero(document.querySelector('.hero'));
+// the emblem watermark (body::before) stays off the hero photo; it fades in once the hero is half gone
+// (root = the lower half of the viewport: hidden while the hero reaches below the middle)
+new IntersectionObserver(([e]) => document.body.classList.toggle('wm-hide', e.isIntersecting), { rootMargin: '-50% 0px 0px 0px' })
+  .observe(document.querySelector('.hero'));
 initOrigins(document.querySelector('[data-origins]'));
 initLive(document.querySelector('[data-live]'));
 renderCredits(document.querySelector('[data-credits]'));

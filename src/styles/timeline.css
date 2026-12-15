@@ -1,7 +1,7 @@
 /* ---------- Timeline page ---------- */
 .nav a[aria-current='page'] { text-decoration: underline; text-decoration-color: var(--blood-hot); text-underline-offset: 6px; text-decoration-thickness: 2px; }
 
-.timeline { --c-band: var(--bone); --c-records: var(--blood-hot); --c-live: #d9a35b; --c-lineup: #8fa3ad; }
+.timeline { --c-band: var(--bone); --c-records: var(--blood-text); --c-live: #d9a35b; --c-lineup: #8fa3ad; }
 
 /* intro */
 .tl-intro {
@@ -101,10 +101,10 @@
 .tl-entry h3 { margin: 0 0 .5rem; font-family: var(--display); font-weight: 400; text-transform: uppercase; font-size: clamp(1.3rem, 1.9vw, 1.9rem); line-height: .95; }
 .tl-entry__text { margin: 0 0 .6rem; font-size: clamp(.74rem, .85vw, .84rem); line-height: 1.5; color: #d6cebe; }
 .tl-member { color: var(--bone); text-decoration-color: var(--blood-hot); text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
-.tl-member:hover { color: var(--blood-hot); }
+.tl-member:hover { color: var(--blood-text); }
 .tl-entry__src { margin: 0; font-size: .62rem; color: var(--bone-dim); }
 .tl-entry__src a { color: var(--bone-dim); text-underline-offset: 2px; }
-.tl-entry__album { display: inline-block; margin-top: .5rem; font-size: .66rem; text-transform: uppercase; letter-spacing: .14em; color: var(--blood-hot); text-decoration: none; }
+.tl-entry__album { display: inline-block; margin-top: .5rem; font-size: .66rem; text-transform: uppercase; letter-spacing: .14em; color: var(--blood-text); text-decoration: none; }
 .tl-entry__album:hover { text-decoration: underline; }
 
 /* filtered: give entries more air, no overlap */
