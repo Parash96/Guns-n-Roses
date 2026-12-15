@@ -8,7 +8,7 @@ import { TextGeometry } from 'three/addons/geometries/TextGeometry.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createPost } from './post.js';
 import { rustMaps } from './rust.js';
-import { quality, reducedMotion, isMobile, tuneRenderer, warmUp, adaptiveResolution } from '../lib/env.js';
+import { quality, reducedMotion, isMobile, tuneRenderer, warmUp, adaptiveResolution, yieldFrame } from '../lib/env.js';
 
 const RED = new THREE.Color(0xe01e26);
 
@@ -57,6 +57,7 @@ export async function createStage(container, opts = {}) {
   renderer.domElement.setAttribute('aria-hidden', 'true');
   container.appendChild(renderer.domElement);
 
+  await yieldFrame(); // the build runs in short tasks, so the page stays responsive while it warms up
   const scene = new THREE.Scene();
   scene.fog = new THREE.FogExp2(0x0b0706, 0.055);
   const pmrem = new THREE.PMREMGenerator(renderer);
@@ -135,6 +136,7 @@ export async function createStage(container, opts = {}) {
     }
   }
 
+  await yieldFrame();
   // ---------- title ----------
   const font = await new FontLoader().loadAsync(`${import.meta.env.BASE_URL}fonts/anton.typeface.json`);
   const { map, roughnessMap } = rustMaps();
@@ -166,6 +168,7 @@ export async function createStage(container, opts = {}) {
     else title.position.set(0, narrow ? 2.6 : 3.2, -1.2);
   }
 
+  await yieldFrame();
   // ---------- lights ----------
   scene.add(new THREE.HemisphereLight(0x2a1c18, 0x050303, 0.6));
   if (photoMode) {
@@ -227,6 +230,7 @@ export async function createStage(container, opts = {}) {
     spots.push({ ...d, light, cone, len });
   }
 
+  await yieldFrame();
   // ---------- embers ----------
   const N = quality.embers;
   const eg = new THREE.BufferGeometry();
@@ -298,6 +302,7 @@ export async function createStage(container, opts = {}) {
     scene.add(s);
   }
 
+  await yieldFrame();
   // ---------- the photo of the five ----------
   let photo = null;
   if (opts.photo) {
@@ -307,6 +312,7 @@ export async function createStage(container, opts = {}) {
     scene.add(camera);
   }
 
+  await yieldFrame();
   const post = createPost(renderer, scene, camera, { bloom: quality.bloom, strength: 0.6, radius: 0.5, threshold: 0.72 });
 
   // ---------- sizing ----------
