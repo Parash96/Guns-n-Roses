@@ -274,7 +274,7 @@ export function initHeroArt(hero) {
     return tl;
   };
 
-  const intro = gsap.timeline({ paused: true, defaults: { ease: 'power3.out' } });
+  const intro = gsap.timeline({ paused: true, defaults: { ease: 'power3.out' }, onComplete: () => { layer.dataset.done = String(performance.now()); } }); // entrance end (for tests)
   intro
     // guns: the pair slides in from the left edge, each pistol twirls into the cross
     .to(gEnter, { xPercent: 0, rotation: 0, duration: 1.0, ease: 'back.out(1.1)' }, 0)

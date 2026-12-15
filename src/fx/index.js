@@ -37,9 +37,11 @@ export function initFx() {
         // light fallback: the grid skews a little with scroll speed
         const grid = wSection.querySelector('.whammy__grid');
         const vel = velocityTracker(8);
+        let last = '';
         const tick = () => {
           const v = Math.max(-1, Math.min(1, vel() / 2500));
-          grid.style.setProperty('--skew', `${(-v * 5).toFixed(2)}deg`);
+          const k = `${(-v * 5).toFixed(2)}deg`;
+          if (k !== last) { last = k; grid.style.setProperty('--skew', k); } // no restyle while still
         };
         gsap.ticker.add(tick);
         return { dispose() { gsap.ticker.remove(tick); grid.style.removeProperty('--skew'); } };

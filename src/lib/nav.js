@@ -1,6 +1,5 @@
 import { initBrand } from './brand.js';
 import { initCursor } from './cursor.js';
-import { reducedMotion } from './env.js';
 
 // Fixed nav: a near-black blurred backdrop fades in once the page has scrolled,
 // so the nav stays readable over whatever passes underneath it.
@@ -11,13 +10,12 @@ export function initNavBackdrop() {
   if (!nav) return;
   initBrand();
   initCursor(); // gun-and-roses cursor (fine pointers only)
-  const root = document.documentElement;
+  // the watermark's scroll parallax is a CSS scroll-driven animation (main.css): writing a
+  // custom property on <html> every scroll frame restyled the whole page (~25 ms a frame)
+  let scrolled = null;
   const update = () => {
-    nav.classList.toggle('is-scrolled', window.scrollY > 24);
-    if (reducedMotion) return;
-    const max = root.scrollHeight - window.innerHeight;
-    const p = max > 0 ? Math.min(1, window.scrollY / max) : 0;
-    root.style.setProperty('--wm-shift', `${((0.5 - p) * 14).toFixed(2)}vh`);
+    const s = window.scrollY > 24;
+    if (s !== scrolled) { scrolled = s; nav.classList.toggle('is-scrolled', s); }
   };
   update();
   window.addEventListener('scroll', update, { passive: true });

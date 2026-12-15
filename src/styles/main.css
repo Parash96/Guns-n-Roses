@@ -69,7 +69,7 @@ img, canvas { display: block; }
 body::before {
   content: ''; position: fixed; z-index: 45; pointer-events: none;
   left: 50%; top: 50%; width: min(112vmin, 1080px); aspect-ratio: 1;
-  translate: -50% calc(-50% + var(--wm-shift, 0vh));
+  translate: -50% -50%;
   background: var(--bone);
   -webkit-mask: url('/brand/emblem-mono.svg') center / contain no-repeat;
   mask: url('/brand/emblem-mono.svg') center / contain no-repeat;
@@ -80,6 +80,11 @@ body::before {
 /* home: the watermark stays off the 1987 photo (difference would stamp a grey ghost on the faces) */
 body.wm-hide::before { opacity: 0; }
 @keyframes wm-drift { from { rotate: -4deg; scale: 1; } to { rotate: 3deg; scale: 1.06; } }
+/* scroll parallax: drifts from +7vh to -7vh over the page, on the compositor (no JS) */
+@keyframes wm-scroll { from { translate: -50% calc(-50% + 7vh); } to { translate: -50% calc(-50% - 7vh); } }
+@supports (animation-timeline: scroll()) {
+  body::before { animation: wm-drift 48s ease-in-out infinite alternate, wm-scroll linear both; animation-timeline: auto, scroll(root); }
+}
 @media (max-width: 640px) { body::before { width: 125vmin; opacity: .05; } body.wm-hide::before { opacity: 0; } }
 
 /* ---------- nav (split-flap) ---------- */

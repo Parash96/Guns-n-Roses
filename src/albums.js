@@ -140,6 +140,10 @@ initExitTransitions();
 initNavBackdrop();
 
 // ---------- scroll story ----------
+// the records spin with scroll: set on each disc (a leaf), not the deck, so a frame restyles four
+// elements instead of the whole deck
+const discs = [...deck.querySelectorAll('.vinyl__disc')];
+const setSpin = (deg) => { const v = `${deg.toFixed(1)}deg`; discs.forEach((d) => d.style.setProperty('--spin', v)); };
 const articles = [...deck.querySelectorAll('.era')];
 const dotBtns = [...dotsEl.querySelectorAll('button')];
 let active = -1;
@@ -214,7 +218,7 @@ if (pinned) {
       const t = self.progress * total;
       setActive(Math.min(eras.length - 1, Math.floor((t + TR * 0.5) / (HOLD + TR))));
       drums?.setProgress(eraFloat(self.progress));
-      deck.style.setProperty('--spin', `${self.progress * 360 * eras.length * 2.2}deg`);
+      setSpin(self.progress * 360 * eras.length * 2.2);
     },
     onToggle: (self) => dotsEl.classList.toggle('is-on', self.isActive),
   });
@@ -256,7 +260,7 @@ if (pinned) {
     });
   });
   if (!reducedMotion) {
-    ScrollTrigger.create({ start: 0, end: 'max', onUpdate: (s) => deck.style.setProperty('--spin', `${s.progress * 360 * eras.length * 3}deg`) });
+    ScrollTrigger.create({ start: 0, end: 'max', onUpdate: (s) => setSpin(s.progress * 360 * eras.length * 3) });
   }
   dotsEl.hidden = true;
   setActive(0);
