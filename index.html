@@ -13,12 +13,18 @@
   <a class="skip" href="#main">Skip to content</a>
 
   <header class="nav" data-nav>
+    <style>
+      /* pages crew: six nav items wrap to a second row on phones (move into main.css when merged) */
+      @media (max-width: 640px) { .nav { flex-wrap: wrap; row-gap: .35rem; } .nav__list { flex-wrap: wrap; gap: .35rem .8rem; } }
+    </style>
     <a class="nav__brand flap" href="/" aria-label="Home">GN'R / FAN TRIBUTE</a>
     <nav aria-label="Main">
       <ul class="nav__list">
         <li><a class="flap" href="#origins">Origins</a></li>
         <li><a class="flap" href="#live">Live</a></li>
         <li><a class="flap" href="#band">The Band</a></li>
+        <li><a class="flap" href="/albums.html">Albums</a></li>
+        <li><a class="flap" href="/timeline.html">Timeline</a></li>
         <li><a class="flap" href="https://www.gunsnroses.com/" rel="noopener" target="_blank">Tour ↗</a></li>
       </ul>
     </nav>

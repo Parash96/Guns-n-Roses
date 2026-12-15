@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Timeline: an unofficial Guns N' Roses fan tribute</title>
+  <meta name="description" content="Guns N' Roses from 1985 to today: formation, records, tours and line-up changes on one interactive timeline. An unofficial fan tribute, not affiliated with the band." />
+  <meta name="theme-color" content="#0b0a09" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <script>try{if(sessionStorage.getItem('amp-transition')==='1'&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('amp-incoming')}catch(e){}</script>
+</head>
+<body class="page-timeline">
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="nav" data-nav>
+    <a class="nav__brand flap" href="/" aria-label="Home">GN'R / FAN TRIBUTE</a>
+    <nav aria-label="Main">
+      <ul class="nav__list">
+        <li><a class="flap" href="/#origins">Origins</a></li>
+        <li><a class="flap" href="/#live">Live</a></li>
+        <li><a class="flap" href="/#band">The Band</a></li>
+        <li><a class="flap" href="/albums.html">Albums</a></li>
+        <li><a class="flap" href="/timeline.html" aria-current="page">Timeline</a></li>
+        <li><a class="flap" href="https://www.gunsnroses.com/" rel="noopener" target="_blank">Tour ↗</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main id="main" class="timeline">
+    <section class="tl-intro" aria-labelledby="tl-title">
+      <p class="chapter__num">Timeline · 1985 → today</p>
+      <h1 id="tl-title" class="tl-intro__title slam" data-slam>
+        <span>Forty years,</span>
+        <span>one long night.</span>
+      </h1>
+      <p class="tl-intro__body">From a rehearsal room off Sunset to stadiums on every continent: the line-ups, the records and the shows, in order. Scroll to move along the line. Each entry links to its source.</p>
+    </section>
+
+    <section class="tl" aria-labelledby="tl-rail-title" data-tl>
+      <div class="tl__pin" data-pin>
+        <div class="tl__head">
+          <h2 id="tl-rail-title" class="visually-hidden">The timeline</h2>
+          <div class="tl__year" aria-hidden="true" data-year></div>
+          <div class="tl__filters" role="group" aria-label="Filter the timeline" data-filters></div>
+        </div>
+        <p class="tl__help" id="tl-help">Scroll, or use the arrow keys on an entry to move along. Home and End jump to the ends.</p>
+        <p class="visually-hidden" aria-live="polite" data-live></p>
+        <div class="tl__viewport" data-viewport>
+          <ol class="tl__track" data-track aria-describedby="tl-help"></ol>
+        </div>
+        <div class="tl__progress" aria-hidden="true"><i data-progress></i></div>
+      </div>
+    </section>
+
+    <section class="tl-sources" aria-labelledby="tl-sources-title">
+      <h2 id="tl-sources-title">Sources</h2>
+      <p>Every entry carries its own source link. Facts checked on 15 December 2026, written in our own words. Corrections welcome.</p>
+      <ul data-sources></ul>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p class="footer__big">Unofficial fan tribute.<br />Not affiliated with Guns N' Roses.</p>
+    <p>No official logos, photos, artwork, recordings or lyrics are used here. All figures, type and words are original fan work.</p>
+    <p>Tour dates, tickets and news: <a href="https://www.gunsnroses.com/" target="_blank" rel="noopener">gunsnroses.com</a></p>
+  </footer>
+
+  <div class="amp" data-amp aria-hidden="true"><div class="amp__glow"></div><div class="amp__wipe"></div></div>
+  <div class="grain" aria-hidden="true"></div>
+
+  <script type="module" src="/src/timeline.js"></script>
+</body>
+</html>

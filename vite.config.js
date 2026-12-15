@@ -38,6 +38,8 @@ export default defineConfig({
       input: {
         main: resolve(import.meta.dirname, 'index.html'),
         member: resolve(import.meta.dirname, 'member.html'),
+        albums: resolve(import.meta.dirname, 'albums.html'),
+        timeline: resolve(import.meta.dirname, 'timeline.html'),
       },
       output: {
         codeSplitting: {
