@@ -1,8 +1,11 @@
 // Cursor smoke trail (desktop, fine pointer only). One half-resolution 2D
 // canvas fixed over the page; soft puffs spawn along the pointer path, rise,
 // curl and fade. The loop sleeps when no smoke is alive or the tab is hidden.
+// One canvas is shared: puffAt() (the cursor's muzzle puff, src/lib/cursor.js)
+// reuses the trail's canvas if there is one, or makes a trail-less one.
 
 const MAX = 180;
+let shared = null;
 
 function puffSprite(r, g, b) {
   const s = 64;
@@ -18,7 +21,8 @@ function puffSprite(r, g, b) {
   return c;
 }
 
-export function createSmoke() {
+export function createSmoke({ trail = true } = {}) {
+  if (shared) { if (trail) shared.trail(); return shared; }
   const canvas = document.createElement('canvas');
   canvas.className = 'smoke';
   canvas.setAttribute('aria-hidden', 'true');
@@ -45,7 +49,7 @@ export function createSmoke() {
   let prevT = 0;
   let time = 0;
 
-  function spawn(x, y, dx, dy) {
+  function spawn(x, y, dx, dy, k = 1) {
     const p = ps[cursor];
     cursor = (cursor + 1) % MAX;
     if (!p.alive) alive++;
@@ -54,9 +58,9 @@ export function createSmoke() {
     p.vx = dx * 0.6 + (Math.random() - 0.5) * 20;
     p.vy = dy * 0.6 - 20 - Math.random() * 25;
     p.age = 0;
-    p.life = 1.1 + Math.random() * 0.9;
-    p.size = 18 + Math.random() * 22;
-    p.grow = 60 + Math.random() * 60;
+    p.life = (1.1 + Math.random() * 0.9) * (0.5 + k * 0.5);
+    p.size = (18 + Math.random() * 22) * k;
+    p.grow = (60 + Math.random() * 60) * k;
     p.rot = Math.random() * Math.PI * 2;
     p.spin = (Math.random() - 0.5) * 1.2;
     p.sprite = Math.random() < 0.12 ? 2 : Math.random() < 0.5 ? 0 : 1;
@@ -76,8 +80,14 @@ export function createSmoke() {
     wake();
   };
   const onLeave = () => { last = null; };
-  window.addEventListener('pointermove', onMove, { passive: true });
-  document.documentElement.addEventListener('pointerleave', onLeave);
+  let trailing = false;
+  function startTrail() {
+    if (trailing) return;
+    trailing = true;
+    window.addEventListener('pointermove', onMove, { passive: true });
+    document.documentElement.addEventListener('pointerleave', onLeave);
+  }
+  if (trail) startTrail();
 
   function frame(t) {
     raf = 0;
@@ -120,9 +130,16 @@ export function createSmoke() {
   };
   document.addEventListener('visibilitychange', onVis);
 
-  return {
+  const api = {
     get alive() { return alive; },
+    trail: startTrail,
+    /** A short burst at (x, y), drifting along (dx, dy) px/s; k scales the puff size. */
+    burst(x, y, { n = 5, dx = 0, dy = 0, scale = 1 } = {}) {
+      for (let i = 0; i < n; i++) spawn(x, y, dx * (0.6 + Math.random() * 0.8), dy * (0.6 + Math.random() * 0.8), scale);
+      wake();
+    },
     dispose() {
+      if (shared === api) shared = null;
       cancelAnimationFrame(raf);
       window.removeEventListener('resize', resize);
       window.removeEventListener('pointermove', onMove);
@@ -131,4 +148,11 @@ export function createSmoke() {
       canvas.remove();
     },
   };
+  shared = api;
+  return api;
+}
+
+/** Puff of smoke at a viewport point, on the shared smoke canvas. */
+export function puffAt(x, y, opts) {
+  (shared || createSmoke({ trail: false })).burst(x, y, opts);
 }

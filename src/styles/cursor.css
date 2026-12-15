@@ -1,0 +1,61 @@
+/* Custom cursor: a flintlock with roses (src/lib/cursor.js).
+   Hotspot = muzzle tip: (4,5) in the 40px live art, (4,6) in the 32px static files. */
+
+/* ---------- static fallback: before JS runs, and with reduced motion ---------- */
+@media (hover: hover) and (pointer: fine) {
+  html { cursor: url('/brand/cursor.svg') 4 6, auto; }
+  html :is(a[href], button:not(:disabled), [role='button'], summary, label[for], select) {
+    cursor: url('/brand/cursor-hot.svg') 4 6, pointer;
+  }
+}
+
+/* ---------- live cursor: the native one hides only while ours is drawn ---------- */
+html.gc-on, html.gc-on *:not(input, textarea, select, [contenteditable], iframe) { cursor: none !important; }
+html.gc-on.gc-text, html.gc-on.gc-text * { cursor: text !important; }
+
+.gc {
+  position: fixed; left: 0; top: 0; z-index: 2147483000;
+  width: 40px; height: 40px; pointer-events: none;
+  opacity: 0; visibility: hidden;
+  will-change: transform;
+  filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / .55));
+  transition: opacity .15s, visibility 0s .15s;
+}
+.gc.is-on { opacity: 1; visibility: visible; transition: opacity .15s; }
+.gc[data-mode='text'] { opacity: 0; }
+.gc__svg { display: block; width: 100%; height: 100%; overflow: visible; }
+
+/* parts: every moving group has no transform attribute, so CSS owns its transform */
+.gc__art { transform-box: view-box; transform-origin: 4px 5px; transition: transform .22s cubic-bezier(.3, 1.5, .5, 1); }
+.gc__kick { transform-box: view-box; transform-origin: 14px 26px; }
+.gc__hammer { transform-box: fill-box; transform-origin: 70% 100%; transition: transform .12s cubic-bezier(.5, 0, .3, 1.6); }
+.gc__sway { transform-box: view-box; transform-origin: 0 0; }
+.gc__bloom { transform-box: fill-box; transform-origin: 50% 50%; transition: transform .28s cubic-bezier(.3, 1.8, .5, 1); }
+.gc__hand { opacity: 0; transition: opacity .15s; }
+.gc__fingers { transform-box: fill-box; transform-origin: 0 0; transition: transform .16s cubic-bezier(.3, 1.4, .5, 1); }
+
+/* over something clickable: hammer cocks, rose blooms */
+.gc[data-mode~='hot'] .gc__hammer { transform: rotate(-48deg); }
+.gc[data-mode~='hot'] .gc__bloom { transform: scale(1.35); }
+
+/* drag areas: the gun turns sideways and a gloved hand takes the grip */
+.gc[data-mode~='grab'] .gc__art,
+.gc[data-mode='grabbing'] .gc__art { transform: rotate(-45deg); }
+.gc[data-mode~='grab'] .gc__hand,
+.gc[data-mode='grabbing'] .gc__hand { opacity: 1; }
+.gc[data-mode~='grab'] .gc__fingers { transform: translate(14px, 11px) rotate(14deg); }
+.gc[data-mode='grabbing'] .gc__fingers { transform: none; }
+.gc[data-mode='grabbing'] .gc__art { transform: rotate(-45deg) scale(.92); }
+
+/* press fx: petals (WAAPI) and the smoke canvas, above the nav and grain */
+.gc-fx { position: fixed; inset: 0; z-index: 2147482999; pointer-events: none; overflow: hidden; }
+.gc-petal { position: absolute; left: -4.5px; top: -10px; opacity: 0; will-change: transform, opacity; }
+.gc-petal svg { display: block; }
+
+/* the shared smoke canvas (also styled in fx.css on home; other pages don't load that).
+   Lifted above the nav and grain so the muzzle puff shows wherever the cursor is. */
+html .smoke {
+  position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 96; pointer-events: none;
+  mix-blend-mode: screen;
+}
+@media (prefers-reduced-motion: reduce), (pointer: coarse) { html .smoke { display: none; } }
