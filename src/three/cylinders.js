@@ -5,7 +5,7 @@
 // it with inertia, and hover lifts and lights it.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { reducedMotion, isMobile, tuneRenderer, warmUp } from '../lib/env.js';
+import { reducedMotion, isMobile, tuneRenderer, warmUp, adaptiveResolution } from '../lib/env.js';
 
 const TAU = Math.PI * 2;
 const R = 0.8; // drum radius
@@ -423,7 +423,7 @@ export async function createCylinders(host, opts) {
     document.fonts.load('500 30px "IBM Plex Mono"'),
   ]).catch(() => {});
 
-  const renderer = new THREE.WebGLRenderer({ antialias: !lite, alpha: true, powerPreference: lite ? 'default' : 'high-performance' });
+  const renderer = new THREE.WebGLRenderer({ antialias: !lite, alpha: true, powerPreference: 'default' });
   tuneRenderer(renderer);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, lite ? 1.25 : 1.5));
   renderer.setClearColor(0x000000, 0);
@@ -637,6 +637,7 @@ export async function createCylinders(host, opts) {
   window.addEventListener('pointercancel', onUp);
   target.addEventListener('pointerleave', onLeave);
 
+  const adapt = adaptiveResolution({ max: renderer.getPixelRatio(), min: 1, apply: (pr) => { renderer.setPixelRatio(pr); resize(); } });
   await warmUp(renderer, scene, camera); // shaders compile off the main thread before the first frame
   // ---------- loop ----------
   const io = new IntersectionObserver(([e]) => { state.visible = e.isIntersecting; if (state.visible) wake(); }, { rootMargin: '10% 0px' });
@@ -703,6 +704,7 @@ export async function createCylinders(host, opts) {
     } else hoverLight.intensity = 0;
 
     renderer.render(scene, camera);
+    adapt();
     if (moving || state.drag) idleFrames = 0; else idleFrames += 1;
     if (idleFrames > 30) { state.running = false; return; } // asleep until something changes
     state.running = true;

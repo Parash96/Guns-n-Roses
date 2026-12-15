@@ -10,17 +10,11 @@ export const quality = isMobile
   ? { pixelRatio: Math.min(window.devicePixelRatio, 1.25), bloom: false, embers: 260, shadows: false }
   : { pixelRatio: Math.min(window.devicePixelRatio, 1.5), bloom: true, embers: 1400, shadows: true };
 
-let glOk;
-/** Whether WebGL works here. Probed once (each probe spins up a GPU context), then released. */
+/** Whether WebGL is offered here. A cheap check: probing with a real context costs
+ *  ~200 ms of GPU start-up on the main thread at load. A renderer that still fails to
+ *  start is caught where it is created (each scene has a DOM fallback). */
 export function webglAvailable() {
-  if (glOk !== undefined) return glOk;
-  try {
-    const c = document.createElement('canvas');
-    const g = c.getContext('webgl2') || c.getContext('webgl');
-    glOk = !!g;
-    g?.getExtension('WEBGL_lose_context')?.loseContext();
-  } catch { glOk = false; }
-  return glOk;
+  return typeof window.WebGLRenderingContext !== 'undefined' || typeof window.WebGL2RenderingContext !== 'undefined';
 }
 
 /** Shared renderer setup: in production skip three's synchronous shader-error check
@@ -38,3 +32,25 @@ export async function warmUp(renderer, scene, camera) {
 
 /** Yield to the browser so a long build does not block input or paint. */
 export const yieldFrame = () => new Promise((r) => (globalThis.scheduler?.yield ? scheduler.yield().then(r) : setTimeout(r, 0)));
+
+/** Dynamic resolution for a render loop: call the returned function with each rendered
+ *  frame's time (ms). When the median of a 40-frame window is over ~20 ms (the GPU can't
+ *  keep up at this pixel ratio), it steps the ratio down by 0.25 via apply(pr), never
+ *  below `min`. Strong GPUs never see a change; weak ones settle within a second. */
+export function adaptiveResolution({ max, min = 1, apply }) {
+  let pr = max;
+  const win = [];
+  let last = 0;
+  return () => {
+    const now = performance.now();
+    const dt = last ? now - last : 0;
+    last = now;
+    if (!dt || dt > 120 || pr <= min) return; // first frame, a pause or tab switch, or done
+    win.push(dt);
+    if (win.length < 40) return;
+    win.sort((a, b) => a - b);
+    const med = win[20];
+    win.length = 0;
+    if (med > 20) { pr = Math.max(min, Math.round((pr - 0.25) * 100) / 100); apply(pr); last = 0; }
+  };
+}

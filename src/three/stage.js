@@ -8,20 +8,51 @@ import { TextGeometry } from 'three/addons/geometries/TextGeometry.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createPost } from './post.js';
 import { rustMaps } from './rust.js';
-import { quality, reducedMotion, isMobile, tuneRenderer, warmUp } from '../lib/env.js';
+import { quality, reducedMotion, isMobile, tuneRenderer, warmUp, adaptiveResolution } from '../lib/env.js';
 
 const RED = new THREE.Color(0xe01e26);
+
+// tileable fbm (5 octaves of value noise, lattice period FBM_PERIOD) baked into a texture
+const FBM_PERIOD = 8;
+function fbmTexture(size = 256) {
+  const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
+  const data = new Uint8Array(size * size * 4);
+  for (let j = 0; j < size; j++) {
+    for (let i = 0; i < size; i++) {
+      let v = 0, a = 0.5;
+      for (let o = 0; o < 5; o++) {
+        const per = FBM_PERIOD << o;
+        const x = (i / size) * per, y = (j / size) * per;
+        const xi = Math.floor(x), yi = Math.floor(y);
+        let fx = x - xi, fy = y - yi;
+        fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
+        const h = (dx, dy) => hash((xi + dx) % per + o * 57, (yi + dy) % per + o * 113);
+        v += a * ((h(0, 0) * (1 - fx) + h(1, 0) * fx) * (1 - fy) + (h(0, 1) * (1 - fx) + h(1, 1) * fx) * fy);
+        a *= 0.5;
+      }
+      const k = (j * size + i) * 4;
+      data[k] = data[k + 1] = data[k + 2] = Math.round(v * 255); data[k + 3] = 255;
+    }
+  }
+  const tex = new THREE.DataTexture(data, size, size);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.magFilter = tex.minFilter = THREE.LinearFilter;
+  tex.needsUpdate = true;
+  return tex;
+}
 const WARM = new THREE.Color(0xffd2a0);
 
 export async function createStage(container, opts = {}) {
   const photoMode = !!opts.photo;
-  const renderer = new THREE.WebGLRenderer({ antialias: !quality.bloom, powerPreference: 'high-performance' });
+  const renderer = new THREE.WebGLRenderer({ antialias: !quality.bloom, powerPreference: 'default' });
   tuneRenderer(renderer);
   renderer.setPixelRatio(quality.pixelRatio);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
   renderer.shadowMap.enabled = quality.shadows;
   renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.autoUpdate = false;
+  let shadowTick = false;
   renderer.setClearColor(0x050404, 1);
   renderer.domElement.setAttribute('aria-hidden', 'true');
   container.appendChild(renderer.domElement);
@@ -238,16 +269,16 @@ export async function createStage(container, opts = {}) {
   scene.add(embers);
 
   // ---------- smoke (soft noise sprites) ----------
+  // The fbm is baked once into a tileable texture (value noise, the same 5 octaves) and
+  // looked up twice per pixel, instead of 10 procedural noise calls per pixel on each of
+  // six overlapping planes: same smoke, a fraction of the GPU time.
   const smokeMat = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false,
-    uniforms: { uTime: { value: 0 }, uOpacity: { value: 0.22 } },
+    uniforms: { uTime: { value: 0 }, uOpacity: { value: 0.22 }, uNoise: { value: fbmTexture() } },
     vertexShader: /* glsl */`varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
     fragmentShader: /* glsl */`
-      uniform float uTime; uniform float uOpacity; varying vec2 vUv;
-      float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
-      float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
-        return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y); }
-      float fbm(vec2 p){ float v = 0.0, a = 0.5; for(int i=0;i<5;i++){ v += a*noise(p); p *= 2.03; a *= 0.5; } return v; }
+      uniform float uTime; uniform float uOpacity; uniform sampler2D uNoise; varying vec2 vUv;
+      float fbm(vec2 p){ return texture2D(uNoise, p * ${(1 / FBM_PERIOD).toFixed(4)}).r; }
       void main(){
         vec2 p = vUv * 3.0;
         float n = fbm(p + vec2(uTime * 0.03, -uTime * 0.02) + fbm(p + uTime * 0.05));
@@ -355,11 +386,17 @@ export async function createStage(container, opts = {}) {
     title.rotation.x = -scrollP * 0.35 + (reducedMotion ? 0 : Math.sin(t * 0.4) * 0.02);
     title.rotation.y = pointer.x * 0.08;
     if (photo) photo.update(t, pointer, scrollP);
+    // the shadow map refreshes every other frame: half the shadow passes, no visible lag at 60 fps
+    if (renderer.shadowMap.enabled) renderer.shadowMap.needsUpdate = (shadowTick = !shadowTick);
     post.tick(t);
     post.render();
   }
   await warmUp(renderer, scene, camera); // shaders compile off the main thread before the first frame
-  renderer.setAnimationLoop(() => { if (visible) frame(); });
+  const adapt = adaptiveResolution({
+    max: renderer.getPixelRatio(), min: isMobile ? 0.75 : 0.85,
+    apply: (pr) => { renderer.setPixelRatio(pr); post.composer?.setPixelRatio(pr); emberMat.uniforms.uPR.value = pr; resize(); },
+  });
+  renderer.setAnimationLoop(() => { if (visible) { frame(); adapt(); } });
   frame();
 
   const photoReady = photo ? photo.ready.then(() => {
@@ -369,5 +406,6 @@ export async function createStage(container, opts = {}) {
     step();
   }) : Promise.resolve();
 
+  window.__dbgStage = { scene, renderer, post, smokes, embers, spots, quality, frame }; // DEBUG-REMOVE
   return { renderer, setScroll, photoReady };
 }

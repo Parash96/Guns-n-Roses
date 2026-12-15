@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { gsap } from 'gsap';
 import { loadFigure } from '../figures/loader.js';
 import { createPost } from './post.js';
-import { quality, reducedMotion, isMobile, tuneRenderer, warmUp, yieldFrame } from '../lib/env.js';
+import { quality, reducedMotion, isMobile, tuneRenderer, warmUp, yieldFrame, adaptiveResolution } from '../lib/env.js';
 
 const TAU = Math.PI * 2;
 const wrap = (a) => ((a % TAU) + TAU + Math.PI) % TAU - Math.PI; // to [-π, π)
@@ -16,12 +16,14 @@ export async function createRing(container, { members, onFront, onOpen }) {
   const step = TAU / N;
   const R = 3.5;
 
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'default' });
   tuneRenderer(renderer);
   renderer.setPixelRatio(quality.pixelRatio);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.shadowMap.enabled = quality.shadows;
   renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.autoUpdate = false;
+  let shadowTick = false;
   renderer.setClearColor(0x070606, 1);
   renderer.domElement.setAttribute('aria-hidden', 'true');
   container.prepend(renderer.domElement);
@@ -303,10 +305,17 @@ export async function createRing(container, { members, onFront, onOpen }) {
     }
     camera.position.lerp(camHome, 0.08);
     camera.lookAt(look);
+    // the shadow map refreshes every other frame: half the shadow passes, no visible lag at 60 fps
+    if (renderer.shadowMap.enabled) renderer.shadowMap.needsUpdate = (shadowTick = !shadowTick);
     post.tick(t);
     post.render();
   }
-  renderer.setAnimationLoop(() => { if (visible) frame(); });
+  const adapt = adaptiveResolution({
+    max: renderer.getPixelRatio(), min: isMobile ? 0.75 : 0.85,
+    apply: (pr) => { renderer.setPixelRatio(pr); post.composer?.setPixelRatio(pr); resize(); },
+  });
+  renderer.setAnimationLoop(() => { if (visible) { frame(); adapt(); } });
 
+  window.__dbgRing = { scene, renderer, post, key }; // DEBUG-REMOVE
   return { goTo, nudge, open, get front() { return state.front; } };
 }

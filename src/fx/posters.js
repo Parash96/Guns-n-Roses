@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { gsap } from '../lib/smooth.js';
 import { velocityTracker, onScreen } from './lazy.js';
 import { drawPiece, livePieces } from './art.js';
-import { tuneRenderer, warmUp } from '../lib/env.js';
+import { tuneRenderer, adaptiveResolution } from '../lib/env.js';
 
 const vert = /* glsl */ `
   uniform float uTime, uPhase, uAmp, uBend, uAnchor;
@@ -85,7 +85,7 @@ const LAYOUT_TALL = [
 ];
 
 export async function createLiveWall(container, { reducedMotion = false, mobile = false, compact = false, pixelRatio = 1.5 } = {}) {
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'default' });
   tuneRenderer(renderer);
   renderer.setPixelRatio(pixelRatio);
   renderer.setClearColor(0x000000, 0);
@@ -225,9 +225,11 @@ export async function createLiveWall(container, { reducedMotion = false, mobile 
       dispose() { ro2.disconnect(); cleanup(); },
     };
   }
+  const adapt = adaptiveResolution({ max: renderer.getPixelRatio(), min: 1, apply: (pr) => { renderer.setPixelRatio(pr); resize(); } });
   tick = (_time, deltaMs) => {
     if (!vis.visible) return;
     frame(Math.min(deltaMs / 1000, 0.05));
+    adapt();
   };
   gsap.ticker.add(tick);
 
