@@ -1,5 +1,7 @@
 // Hero: a smoky stage with a mic stand, sweeping spotlights with light cones,
 // drifting embers, and the band name as rusted-chrome 3D letters.
+// With opts.photo, the photo of the original five hangs inside the stage between
+// its back layer (amps, far embers) and its front layer (title, mic stand, cones).
 import * as THREE from 'three';
 import { FontLoader } from 'three/addons/loaders/FontLoader.js';
 import { TextGeometry } from 'three/addons/geometries/TextGeometry.js';
@@ -11,7 +13,8 @@ import { quality, reducedMotion, isMobile } from '../lib/env.js';
 const RED = new THREE.Color(0xe01e26);
 const WARM = new THREE.Color(0xffd2a0);
 
-export async function createStage(container) {
+export async function createStage(container, opts = {}) {
+  const photoMode = !!opts.photo;
   const renderer = new THREE.WebGLRenderer({ antialias: !quality.bloom, powerPreference: 'high-performance' });
   renderer.setPixelRatio(quality.pixelRatio);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -40,6 +43,11 @@ export async function createStage(container) {
   );
   floor.rotation.x = -Math.PI / 2;
   floor.receiveShadow = true;
+  if (opts.photo) {
+    // the floor must not hide the photo's lower edge: draw it first, without depth
+    floor.material.depthWrite = false;
+    floor.renderOrder = -1;
+  }
   scene.add(floor);
   // ---------- mic stand ----------
   const chrome = new THREE.MeshStandardMaterial({ color: 0xbdb7ac, metalness: 1, roughness: 0.22 });
@@ -70,7 +78,7 @@ export async function createStage(container) {
   stand.add(base, pole, clutch, boom, mic, cable);
   stand.traverse((o) => { if (o.isMesh) o.castShadow = true; });
   stand.position.set(0.2, 0, 1.4);
-  scene.add(stand);
+  if (!photoMode) scene.add(stand); // with the photo, the five take centre stage instead
 
   // amp stacks in the dark either side (silhouettes)
   const ampM = new THREE.MeshStandardMaterial({ color: 0x0f0d0c, roughness: 0.85 });
@@ -82,14 +90,15 @@ export async function createStage(container) {
       const face = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.3), grillM);
       face.position.z = 0.41;
       cab.add(shell, face);
-      cab.position.set(sx * (4.6 + i * 1.6), 1.15, -2.2);
+      const az = photoMode ? -4.6 : -2.2; // behind the photo in photo mode
+      cab.position.set(sx * (4.6 + i * 1.6), 1.15, az);
       cab.castShadow = true;
       scene.add(cab);
       const head = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.55, 0.7), ampM);
-      head.position.set(sx * (4.6 + i * 1.6), 2.2, -2.2);
+      head.position.set(sx * (4.6 + i * 1.6), 2.2, az);
       scene.add(head);
       const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff3020 }));
-      lamp.position.set(sx * (4.6 + i * 1.6) + 0.55, 2.2, -1.84);
+      lamp.position.set(sx * (4.6 + i * 1.6) + 0.55, 2.2, az + 0.36);
       scene.add(lamp);
     }
   }
@@ -120,18 +129,26 @@ export async function createStage(container) {
       m.position.y = (lines.length - 1 - i) * 1.55;
       title.add(m);
     });
-    title.position.set(0, narrow ? 2.6 : 3.2, -1.2);
+    // photo mode: the title sits low, across the jackets, so the faces stay clear
+    if (photoMode) title.position.set(0, narrow ? -1.62 : -0.35, -1.2); // narrow: under the photo
+    else title.position.set(0, narrow ? 2.6 : 3.2, -1.2);
   }
 
   // ---------- lights ----------
   scene.add(new THREE.HemisphereLight(0x2a1c18, 0x050303, 0.6));
+  if (photoMode) {
+    // a warm footlight so the low-slung title still catches light
+    const foot = new THREE.PointLight(0xffc9a0, 28, 14, 1.6);
+    foot.position.set(0, -1.6, 3.2);
+    scene.add(foot);
+  }
   const rim = new THREE.DirectionalLight(0xff4a3a, 0.7);
   rim.position.set(0, 6, -8);
   scene.add(rim);
 
   const coneMat = (color) => new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
-    uniforms: { uColor: { value: color }, uTime: { value: 0 }, uIntensity: { value: isMobile ? 0.5 : 0.38 } },
+    uniforms: { uColor: { value: color }, uTime: { value: 0 }, uIntensity: { value: (isMobile ? 0.5 : 0.38) * (photoMode ? 0.7 : 1) } },
     vertexShader: /* glsl */`
       varying float vH; varying vec3 vN; varying vec3 vView;
       void main(){
@@ -249,6 +266,15 @@ export async function createStage(container) {
     scene.add(s);
   }
 
+  // ---------- the photo of the five ----------
+  let photo = null;
+  if (opts.photo) {
+    const { createBandPhoto } = await import('../home/heroPhoto.js');
+    photo = createBandPhoto({ src: opts.photo, reducedMotion, mobile: isMobile });
+    camera.add(photo.mesh);
+    scene.add(camera);
+  }
+
   const post = createPost(renderer, scene, camera, { bloom: quality.bloom, strength: 0.6, radius: 0.5, threshold: 0.72 });
 
   // ---------- sizing ----------
@@ -263,6 +289,7 @@ export async function createStage(container) {
     // keep the title filling the frame width
     camera.fov = isNarrow ? 52 : camera.aspect < 1.4 ? 46 : 38;
     camera.updateProjectionMatrix();
+    if (photo) photo.fit(camera);
   }
   resize();
   window.addEventListener('resize', resize);
@@ -308,11 +335,19 @@ export async function createStage(container) {
     camera.lookAt(lookAt.x, lookAt.y + scrollP * 1.2, lookAt.z);
     title.rotation.x = -scrollP * 0.35 + (reducedMotion ? 0 : Math.sin(t * 0.4) * 0.02);
     title.rotation.y = pointer.x * 0.08;
+    if (photo) photo.update(t, pointer, scrollP);
     post.tick(t);
     post.render();
   }
   renderer.setAnimationLoop(() => { if (visible) frame(); });
   frame();
 
-  return { renderer, setScroll };
+  const photoReady = photo ? photo.ready.then(() => {
+    if (reducedMotion) { photo.reveal(1); return; }
+    const t0 = performance.now();
+    const step = () => { const k = Math.min(1, (performance.now() - t0) / 1400); photo.reveal(k * k * (3 - 2 * k)); if (k < 1) requestAnimationFrame(step); };
+    step();
+  }) : Promise.resolve();
+
+  return { renderer, setScroll, photoReady };
 }
