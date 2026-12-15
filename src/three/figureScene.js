@@ -15,7 +15,7 @@ export async function createFigureScene(container, id) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
   camera.position.set(0, 1.9, 8.2);
-  const look = new THREE.Vector3(0, 1.25, 0);
+  const look = new THREE.Vector3(0, 1.32, 0); // figures stand ~2.3 tall; keep headroom for hats
 
   scene.add(new THREE.HemisphereLight(0x5a4a44, 0x0a0606, 1.1));
   const key = new THREE.SpotLight(0xfff0dd, 160, 25, 0.5, 0.6, 1.5);
