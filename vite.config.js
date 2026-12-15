@@ -33,6 +33,15 @@ function modelsManifest() {
 export default defineConfig({
   appType: 'mpa',
   plugins: [modelsManifest()],
+  // Dev server only. Pre-bundle every page's dependencies at startup, so opening a
+  // page for the first time never triggers "optimized dependencies changed" and a
+  // half-loaded, unstyled page. Also skip crewmate worktrees and build output.
+  optimizeDeps: {
+    entries: ['index.html', 'member.html', 'albums.html', 'timeline.html', 'credits.html'],
+  },
+  server: {
+    watch: { ignored: ['**/.worktrees/**', '**/dist/**', '**/.firstmate/**', '**/.lavish/**'] },
+  },
   build: {
     rollupOptions: {
       input: {
