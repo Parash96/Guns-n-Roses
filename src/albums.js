@@ -1,5 +1,6 @@
-// Albums page: one pinned room per era, a vinyl that spins with scroll, a warp between eras,
-// and official Spotify players that load only after a click.
+// Albums page: one pinned room per era, a carousel of 3D album drums (src/three/cylinders.js)
+// that turns with scroll, a warp between eras, and official Spotify players that load only after
+// a click. Without WebGL each room falls back to its CSS vinyl.
 import '@fontsource/anton/400.css';
 import '@fontsource/ibm-plex-mono/400.css';
 import '@fontsource/ibm-plex-mono/500.css';
@@ -10,7 +11,7 @@ import { initSplitFlap } from './lib/splitflap.js';
 import { initSlams } from './lib/slam.js';
 import { ampArrive, initExitTransitions } from './lib/transition.js';
 import { initNavBackdrop } from './lib/nav.js';
-import { reducedMotion, isMobile } from './lib/env.js';
+import { reducedMotion, isMobile, webglAvailable } from './lib/env.js';
 import { eras, spotifyUrl, spotifyEmbed, artist } from './data/albums.js';
 import { byId as memberById } from './data/members.js';
 
@@ -75,10 +76,12 @@ deck.innerHTML = eras.map((e, i) => `
         ${playerHtml(e)}
       </div>
       <div class="era__side">
-        <div class="vinyl" aria-hidden="true">
-          <div class="vinyl__disc"><div class="vinyl__label"><span>${esc(e.label.top)}</span><b>${esc(e.label.mid)}</b><span>${esc(e.label.bottom)}</span></div></div>
-          <div class="vinyl__sheen"></div>
-          <div class="vinyl__arm"><i></i></div>
+        <div class="era__drum" aria-hidden="true">
+          <div class="vinyl">
+            <div class="vinyl__disc"><div class="vinyl__label"><span>${esc(e.label.top)}</span><b>${esc(e.label.mid)}</b><span>${esc(e.label.bottom)}</span></div></div>
+            <div class="vinyl__sheen"></div>
+            <div class="vinyl__arm"><i></i></div>
+          </div>
         </div>
         ${sideHtml(e)}
       </div>
@@ -140,15 +143,31 @@ initNavBackdrop();
 const articles = [...deck.querySelectorAll('.era')];
 const dotBtns = [...dotsEl.querySelectorAll('button')];
 let active = -1;
+let drums = null; // the 3D carousel, once loaded
+let drumHost = null;
 const setActive = (i) => {
   if (i === active) return;
   active = i;
   articles.forEach((a, j) => a.classList.toggle('is-active', j === i));
   dotBtns.forEach((b, j) => b.setAttribute('aria-current', String(j === i)));
   document.body.dataset.era = eras[i].id;
+  onEraChange(i);
 };
+const onEraChange = (i) => {
+  if (!drums) return;
+  drums.setTint(eraTint(i));
+  if (!pinned) {
+    // stacked rooms: the carousel lives in the active room's drum slot
+    const slot = articles[i].querySelector('.era__drum');
+    if (drumHost.parentElement !== slot) slot.appendChild(drumHost);
+    drums.setProgress(i);
+  }
+};
+let eraTint = () => '#0b0a09';
+let eraFloat = null; // pinned: scroll progress → float era index
 
 const pinned = !reducedMotion && !isMobile;
+let stageST = null;
 const HOLD = 1;
 const TR = 0.75;
 let jumpTo = (i) => articles[i].scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' });
@@ -194,10 +213,19 @@ if (pinned) {
     onUpdate: (self) => {
       const t = self.progress * total;
       setActive(Math.min(eras.length - 1, Math.floor((t + TR * 0.5) / (HOLD + TR))));
+      drums?.setProgress(eraFloat(self.progress));
       deck.style.setProperty('--spin', `${self.progress * 360 * eras.length * 2.2}deg`);
     },
     onToggle: (self) => dotsEl.classList.toggle('is-on', self.isActive),
   });
+  eraFloat = (p) => {
+    const t = p * total;
+    const i = Math.min(eras.length - 1, Math.floor(t / (HOLD + TR)));
+    const local = (t - i * (HOLD + TR) - HOLD) / TR;
+    if (i >= eras.length - 1 || local <= 0) return i;
+    return i + gsap.parseEase('power2.inOut')(Math.min(1, local));
+  };
+  stageST = st;
   const eraTime = (i) => (i === 0 ? 0 : i * (HOLD + TR) + HOLD * 0.35);
   const eraScroll = (i) => st.start + (eraTime(i) / total) * (st.end - st.start);
   jumpTo = (i, { instant = false } = {}) => {
@@ -248,6 +276,49 @@ if (hashIdx >= 0) {
   const go = () => { ScrollTrigger.refresh(); lenis?.resize(); jumpTo(hashIdx, { instant: true }); };
   if (document.readyState === 'complete') document.fonts.ready.then(go);
   else window.addEventListener('load', () => document.fonts.ready.then(go), { once: true });
+}
+
+// ---------- the 3D drums ----------
+async function mountDrums() {
+  const { createCylinders, ERA_LOOK } = await import('./three/cylinders.js');
+  eraTint = (i) => ERA_LOOK[eras[i].id]?.bg || '#0b0a09';
+  drumHost = document.createElement('div');
+  drumHost.className = 'al-drums';
+  const firstSlot = articles[0].querySelector('.era__drum');
+  if (pinned) deck.appendChild(drumHost);
+  else articles[Math.max(0, active)].querySelector('.era__drum').appendChild(drumHost);
+  document.documentElement.classList.add('has-drums');
+  const DRUM_H = 3.55; // drum height + lift room, in world units
+  drums = await createCylinders(drumHost, {
+    eras,
+    pointerTarget: pinned ? deck : undefined,
+    arc: isMobile ? { rx: 2.3, rz: 3, reach: 1.15 } : { reach: 1.7 },
+    layout: pinned
+      ? () => ({ // centre on the room's drum slot (offsets ignore the warp transforms)
+        cx: firstSlot.offsetLeft + firstSlot.offsetWidth / 2,
+        cy: firstSlot.offsetTop + firstSlot.offsetHeight / 2,
+        unit: Math.min(firstSlot.offsetHeight / DRUM_H, firstSlot.offsetWidth / 2.4),
+      })
+      : (w, h) => ({ cx: w / 2, cy: h / 2, unit: Math.min(h / DRUM_H, w / 2.2) }),
+    onPick: (i) => {
+      if (i !== active) jumpTo(i);
+      else drums.kick(i, 7);
+    },
+  });
+  drums.setTint(eraTint(Math.max(0, active)));
+  if (pinned && stageST) drums.snap(eraFloat(stageST.progress));
+  else drums.snap(Math.max(0, active));
+  if (import.meta.env.DEV) window.__drums = drums;
+}
+if (webglAvailable()) {
+  const go = () => mountDrums().catch((err) => {
+    console.warn('3D drums unavailable:', err);
+    document.documentElement.classList.remove('has-drums');
+    drumHost?.remove();
+    drums = null;
+  });
+  if ('requestIdleCallback' in window) requestIdleCallback(go, { timeout: 600 });
+  else setTimeout(go, 200);
 }
 
 if (!reducedMotion) {
