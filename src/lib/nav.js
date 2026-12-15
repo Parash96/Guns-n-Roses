@@ -1,4 +1,5 @@
 import { initBrand } from './brand.js';
+import { initCursor } from './cursor.js';
 import { reducedMotion } from './env.js';
 
 // Fixed nav: a near-black blurred backdrop fades in once the page has scrolled,
@@ -9,6 +10,7 @@ export function initNavBackdrop() {
   const nav = document.querySelector('[data-nav]');
   if (!nav) return;
   initBrand();
+  initCursor(); // gun-and-roses cursor (fine pointers only)
   const root = document.documentElement;
   const update = () => {
     nav.classList.toggle('is-scrolled', window.scrollY > 24);
