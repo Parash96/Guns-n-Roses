@@ -8,7 +8,7 @@ gsap.registerPlugin(ScrollTrigger);
 /** Lenis smooth scrolling wired into GSAP's ticker. Off for reduced motion. */
 export function initSmooth() {
   if (reducedMotion) return null;
-  const lenis = new Lenis({ lerp: 0.12, smoothWheel: true }) // 0.12: follows the wheel a touch closer, so scrolling never feels laggy;
+  const lenis = new Lenis({ lerp: 0.12, smoothWheel: true }); // 0.12: follows the wheel a touch closer, so scrolling never feels laggy
   lenis.on('scroll', ScrollTrigger.update);
   gsap.ticker.add((t) => lenis.raf(t * 1000));
   gsap.ticker.lagSmoothing(0);
