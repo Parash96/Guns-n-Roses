@@ -55,13 +55,16 @@ export function initFx() {
     lazyEffect(stage, async () => {
       const { fontsReady, livePieces, drawPiece } = await loadArt();
       await fontsReady();
+      // phones (≤480px) show the three posters only, so the paper doesn't pile up
+      const compact = window.matchMedia('(max-width: 480px)').matches;
+      if (compact) stage.setAttribute('aria-label', 'Three fan-made tour posters hang in the dark, for the Appetite for Destruction, Use Your Illusion and Not in This Lifetime tours. They turn and flutter as you scroll.');
       if (!gl) {
         stage.classList.add('is-flat');
-        const cs = livePieces.map((p) => { const c = drawPiece(p); c.setAttribute('aria-hidden', 'true'); stage.appendChild(c); return c; });
+        const cs = (compact ? livePieces.filter((p) => p.kind === 'poster') : livePieces).map((p) => { const c = drawPiece(p); c.setAttribute('aria-hidden', 'true'); stage.appendChild(c); return c; });
         return { dispose() { cs.forEach((c) => c.remove()); stage.classList.remove('is-flat'); } };
       }
       const { createLiveWall } = await import('./posters.js');
-      return (handles.livewall = await createLiveWall(stage, { reducedMotion, mobile: isMobile, pixelRatio: quality.pixelRatio }));
+      return (handles.livewall = await createLiveWall(stage, { reducedMotion, mobile: isMobile, compact, pixelRatio: quality.pixelRatio }));
     });
   }
 

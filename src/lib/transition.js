@@ -52,3 +52,20 @@ export function ampArrive() {
 export function markIncoming() {
   if (sessionStorage.getItem(KEY) === '1' && !reducedMotion) document.documentElement.classList.add('amp-incoming');
 }
+
+/**
+ * Play the amp transition when leaving through any same-site link.
+ * Skips new-tab clicks, modified clicks, external links, same-page hash links
+ * and clicks another handler already took (defaultPrevented).
+ */
+export function initExitTransitions() {
+  document.addEventListener('click', (ev) => {
+    if (ev.defaultPrevented || ev.button !== 0) return;
+    const a = ev.target.closest('a[href]');
+    if (!a || a.target === '_blank' || a.hasAttribute('download') || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
+    const url = new URL(a.href, location.href);
+    if (url.origin !== location.origin || (url.pathname === location.pathname && url.hash)) return;
+    ev.preventDefault();
+    ampLeave(url.href);
+  });
+}

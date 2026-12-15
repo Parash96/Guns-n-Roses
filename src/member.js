@@ -5,7 +5,8 @@ import '@fontsource/ibm-plex-mono/500.css';
 import './styles/main.css';
 import { initSmooth, gsap, ScrollTrigger } from './lib/smooth.js';
 import { initSplitFlap } from './lib/splitflap.js';
-import { ampArrive } from './lib/transition.js';
+import { ampArrive, initExitTransitions } from './lib/transition.js';
+import { initNavBackdrop } from './lib/nav.js';
 import { reducedMotion, webglAvailable } from './lib/env.js';
 import { byId } from './data/members.js';
 
@@ -51,6 +52,8 @@ if (m.chapters?.length) {
 initSmooth();
 initSplitFlap();
 ampArrive();
+initExitTransitions();
+initNavBackdrop();
 
 if (!reducedMotion) {
   story.querySelectorAll('.story__ch').forEach((ch) => {

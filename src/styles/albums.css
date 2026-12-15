@@ -1,9 +1,4 @@
 /* ---------- Albums page ---------- */
-/* nav: six items wrap to two rows on phones (same rule as the nav block on index/member) */
-@media (max-width: 640px) {
-  .nav { flex-wrap: wrap; row-gap: .35rem; }
-  .nav__list { flex-wrap: wrap; gap: .35rem .8rem; }
-}
 .nav a[aria-current='page'] { text-decoration: underline; text-decoration-color: var(--blood-hot); text-underline-offset: 6px; text-decoration-thickness: 2px; }
 
 :root { --gold: #c9a24c; --gold-hot: #f0cf7a; --steel: #8d9396; }

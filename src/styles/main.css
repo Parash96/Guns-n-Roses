@@ -65,8 +65,16 @@ img, canvas { display: block; }
   position: fixed; inset: 0 0 auto 0; z-index: 50;
   display: flex; justify-content: space-between; align-items: center;
   padding: 1rem var(--pad);
-  mix-blend-mode: difference;
 }
+/* near-black blurred backdrop, faded in once scrolled (src/lib/nav.js) */
+.nav::before {
+  content: ''; position: absolute; inset: 0 0 -1.25rem 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(to bottom, rgba(11, 10, 9, .9), rgba(11, 10, 9, .72) 65%, rgba(11, 10, 9, 0));
+  -webkit-backdrop-filter: blur(10px) saturate(.8); backdrop-filter: blur(10px) saturate(.8);
+  -webkit-mask-image: linear-gradient(to bottom, #000 70%, transparent); mask-image: linear-gradient(to bottom, #000 70%, transparent);
+  opacity: 0; transition: opacity .35s var(--ease);
+}
+.nav.is-scrolled::before { opacity: 1; }
 .nav__list { display: flex; gap: clamp(.8rem, 2.4vw, 2.2rem); list-style: none; margin: 0; padding: 0; }
 .flap {
   font-family: var(--mono); font-size: .78rem; font-weight: 500; letter-spacing: .14em;
@@ -78,10 +86,12 @@ img, canvas { display: block; }
   perspective: 200px;
 }
 .flap__ch > span { display: block; transform-origin: 50% 50%; backface-visibility: hidden; }
+/* phones: the six nav items wrap to a second row */
 @media (max-width: 640px) {
+  .nav { flex-wrap: wrap; row-gap: .35rem; }
   .nav__brand { font-size: .68rem; }
-  .nav__list { gap: .9rem; }
-  .nav__list li:nth-child(2) { display: none; }
+  .nav__list { flex-wrap: wrap; gap: .35rem .8rem; }
+  .nav__list li:nth-child(2) { display: none; } /* "Live": still in the footer's section index */
   .flap { font-size: .68rem; letter-spacing: .08em; }
 }
 
@@ -201,6 +211,9 @@ img, canvas { display: block; }
   font-family: var(--display); text-transform: uppercase; font-size: clamp(2rem, 5.5vw, 5rem);
   line-height: .95; color: var(--bone); margin: 0 0 2rem;
 }
+.footer__index { list-style: none; margin: 0 0 2.2rem; padding: 0; display: flex; flex-wrap: wrap; gap: .5rem 1.6rem; font-size: .75rem; letter-spacing: .14em; text-transform: uppercase; }
+.footer__index a { text-decoration: none; }
+.footer__index a:hover { color: var(--blood-hot); }
 .footer a { color: var(--bone); text-decoration-color: var(--blood-hot); text-underline-offset: 3px; }
 
 /* ---------- amp power-on transition ---------- */

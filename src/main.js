@@ -6,17 +6,41 @@ import './styles/main.css';
 import { initSmooth, gsap, ScrollTrigger } from './lib/smooth.js';
 import { initSplitFlap } from './lib/splitflap.js';
 import { initSlams } from './lib/slam.js';
-import { ampLeave, ampArrive } from './lib/transition.js';
+import { ampLeave, ampArrive, initExitTransitions } from './lib/transition.js';
+import { initNavBackdrop } from './lib/nav.js';
 import { reducedMotion, webglAvailable } from './lib/env.js';
 import { members } from './data/members.js';
 import { initFx } from './fx/index.js';
 
 const memberUrl = (id) => `${import.meta.env.BASE_URL}member.html?id=${id}`;
 
-initSmooth();
+const lenis = initSmooth();
+
+// Arriving with a hash (e.g. /#pit from another page): pinned sections change the
+// layout after load, so land on the target again once the layout has settled.
+function settleHash() {
+  const el = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+  if (!el) return;
+  const y = el.getBoundingClientRect().top + window.scrollY;
+  if (lenis) { lenis.resize(); lenis.scrollTo(y, { immediate: true, force: true }); } // resize: pin spacers grew the page
+  else window.scrollTo(0, y);
+}
+if (location.hash.length > 1) {
+  // keep re-landing after each ScrollTrigger refresh until the user scrolls, or for 5 s at most
+  // (pin spacers and lazy sections change the page height after load; re-land whenever it changes)
+  const ro = new ResizeObserver(() => requestAnimationFrame(settleHash));
+  const stop = () => { ro.disconnect(); ScrollTrigger.removeEventListener('refresh', settleHash); ['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach((t) => window.removeEventListener(t, stop)); };
+  ro.observe(document.body);
+  ScrollTrigger.addEventListener('refresh', settleHash);
+  ['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach((t) => window.addEventListener(t, stop, { passive: true, once: true }));
+  window.addEventListener('load', () => requestAnimationFrame(settleHash));
+  setTimeout(stop, 5000);
+}
 initSplitFlap();
 initSlams();
 ampArrive();
+initExitTransitions();
+initNavBackdrop();
 initFx(); // whammy gallery, tour paper, the pit, cursor smoke (all lazy)
 
 // ---------- pinned chapters ----------
@@ -87,6 +111,7 @@ if (canWebGL) {
       onUpdate: (self) => { if (!reducedMotion) ring.nudge(self.getVelocity() / 2200 * 0.25); },
     });
     ScrollTrigger.refresh();
+    settleHash();
   }).catch((err) => console.warn('Ring unavailable:', err));
 } else {
   document.querySelector('.band__hint').textContent = '3D is not available in this browser. Pick a member from the list below.';

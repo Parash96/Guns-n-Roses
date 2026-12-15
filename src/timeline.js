@@ -8,7 +8,8 @@ import './styles/timeline.css';
 import { initSmooth, gsap, ScrollTrigger } from './lib/smooth.js';
 import { initSplitFlap } from './lib/splitflap.js';
 import { initSlams } from './lib/slam.js';
-import { ampLeave, ampArrive } from './lib/transition.js';
+import { ampArrive, initExitTransitions } from './lib/transition.js';
+import { initNavBackdrop } from './lib/nav.js';
 import { reducedMotion } from './lib/env.js';
 import { entries, categories } from './data/timeline.js';
 import { byId as memberById } from './data/members.js';
@@ -86,14 +87,8 @@ const lenis = initSmooth();
 initSplitFlap();
 initSlams();
 ampArrive();
-document.addEventListener('click', (ev) => {
-  const a = ev.target.closest('a[href]');
-  if (!a || a.target === '_blank' || ev.metaKey || ev.ctrlKey || ev.shiftKey) return;
-  const url = new URL(a.href, location.href);
-  if (url.origin !== location.origin || (url.pathname === location.pathname && url.hash)) return;
-  ev.preventDefault();
-  ampLeave(url.href);
-});
+initExitTransitions();
+initNavBackdrop();
 
 // ---------- scrub ----------
 const section = document.querySelector('[data-tl]');

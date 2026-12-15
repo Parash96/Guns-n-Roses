@@ -69,6 +69,12 @@ const LAYOUT_WIDE = [
   [0.19, 0.35, 0.7, -0.09],
   [0.33, -0.04, 0.2, 0.06],
 ];
+// phones: three posters only, staggered down the column so they don't pile up
+const LAYOUT_COMPACT = [
+  [-0.17, 0.26, 0.0, -0.06],
+  [0.17, 0.0, 0.5, 0.06],
+  [-0.12, -0.27, 0.25, -0.04],
+];
 const LAYOUT_TALL = [
   [-0.22, 0.27, 0.0, -0.07],
   [-0.06, 0.02, 0.9, 0.08],
@@ -77,7 +83,7 @@ const LAYOUT_TALL = [
   [-0.2, -0.2, 0.2, 0.05],
 ];
 
-export async function createLiveWall(container, { reducedMotion = false, mobile = false, pixelRatio = 1.5 } = {}) {
+export async function createLiveWall(container, { reducedMotion = false, mobile = false, compact = false, pixelRatio = 1.5 } = {}) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(pixelRatio);
   renderer.setClearColor(0x000000, 0);
@@ -90,7 +96,8 @@ export async function createLiveWall(container, { reducedMotion = false, mobile 
 
   const seg = mobile ? 14 : 28;
   const light = new THREE.Vector3(0, 2, 6);
-  const pieces = livePieces.map((spec, i) => {
+  const specs = compact ? livePieces.filter((p) => p.kind === 'poster') : livePieces;
+  const pieces = specs.map((spec, i) => {
     const canvas = drawPiece(spec);
     const tex = new THREE.CanvasTexture(canvas);
     tex.colorSpace = THREE.SRGBColorSpace;
@@ -123,8 +130,10 @@ export async function createLiveWall(container, { reducedMotion = false, mobile 
     const viewH = 2 * camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     const viewW = viewH * camera.aspect;
     const tall = camera.aspect < 1;
-    const layout = tall ? LAYOUT_TALL : LAYOUT_WIDE;
-    const s = Math.min((viewH * (tall ? 0.36 : 0.46)) / 2.4, (viewW * (tall ? 0.42 : 0.2)) / 1.6);
+    const layout = compact ? LAYOUT_COMPACT : tall ? LAYOUT_TALL : LAYOUT_WIDE;
+    const s = compact
+      ? Math.min((viewH * 0.3) / 2.4, (viewW * 0.5) / 1.6)
+      : Math.min((viewH * (tall ? 0.36 : 0.46)) / 2.4, (viewW * (tall ? 0.42 : 0.2)) / 1.6);
     pieces.forEach((p, i) => {
       const [x, y, z, roll] = layout[i];
       p.base.set(x * viewW, y * viewH, z);
