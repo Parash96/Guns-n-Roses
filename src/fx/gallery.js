@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { gsap } from '../lib/smooth.js';
 import { velocityTracker, onScreen } from './lazy.js';
+import { tuneRenderer, warmUp } from '../lib/env.js';
 
 const vert = /* glsl */ `
   uniform float uVel;
@@ -56,6 +57,7 @@ const frag = /* glsl */ `
  */
 export function createWhammyGallery(section, tiles, { pixelRatio = 1.5 } = {}) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+  tuneRenderer(renderer);
   renderer.setPixelRatio(pixelRatio);
   renderer.setClearColor(0x000000, 0);
   const el = renderer.domElement;

@@ -15,6 +15,22 @@
 .hero--photo .hero__canvas { z-index: 0; }
 .hero--photo.hero--gl .hero__canvas { z-index: 0; }
 
+/* the band name as type at first paint, exactly where the 3D chrome title will be (src/home/heroName.js);
+   it crossfades into the WebGL title with the photo (.hero--gl). Brushed chrome with a rust edge. */
+.hero__name {
+  position: absolute; z-index: 1; left: 50%; top: 64%; margin: 0; transform: translateX(-50%);
+  font-family: var(--display); font-weight: 400; font-size: clamp(3rem, 9.2vw, 9rem); line-height: 1;
+  text-transform: uppercase; letter-spacing: 0; white-space: nowrap; text-align: center; pointer-events: none;
+  color: #cfc8bc;
+  background: linear-gradient(180deg, #f4efe6 0%, #c9c2b6 38%, #7a7066 50%, #b9b0a3 62%, #8c5634 88%, #5a2a16 100%);
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .85));
+  transition: opacity 1.2s var(--ease);
+}
+.hero__name--two span { display: block; }
+.hero__name--two span + span { margin-top: .24em; }
+.hero--gl .hero__name { opacity: 0; }
+
 /* the five faces in the photo: invisible links, a small name tag on hover or focus (placed by src/home/faces.js) */
 .hero__faces { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
 .face { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: auto; border-radius: 40% 40% 30% 30%; outline: none; }

@@ -1,13 +1,17 @@
 // Lazy lifecycle for heavy effects: init when the element nears the viewport,
 // dispose when it is far away again (two observers give some hysteresis so
 // an effect does not thrash at the boundary).
+// Desktop keeps an effect once built (each pauses its own loop off screen): rebuilding a
+// WebGL scene on every pass recompiled its shaders mid-scroll, the main source of hitches.
+// Phones still dispose, to keep GPU memory low.
+import { isMobile } from '../lib/env.js';
 
 /**
  * @param {Element} el
  * @param {() => Promise<{dispose: () => void}> | {dispose: () => void}} init
  * @param {{ near?: string, far?: string }} [opts]
  */
-export function lazyEffect(el, init, { near = '60% 0px', far = '180% 0px' } = {}) {
+export function lazyEffect(el, init, { near = '60% 0px', far = '180% 0px', keep = !isMobile } = {}) {
   let inst = null;
   let pending = null;
   let wantAlive = false;
@@ -32,9 +36,8 @@ export function lazyEffect(el, init, { near = '60% 0px', far = '180% 0px' } = {}
   };
 
   const nearIO = new IntersectionObserver(([e]) => { if (e.isIntersecting) start(); }, { rootMargin: near });
-  const farIO = new IntersectionObserver(([e]) => { if (!e.isIntersecting) stop(); }, { rootMargin: far });
   nearIO.observe(el);
-  farIO.observe(el);
+  if (!keep) new IntersectionObserver(([e]) => { if (!e.isIntersecting) stop(); }, { rootMargin: far }).observe(el);
   return { get instance() { return inst; } };
 }
 

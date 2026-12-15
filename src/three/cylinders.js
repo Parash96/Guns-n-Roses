@@ -5,7 +5,7 @@
 // it with inertia, and hover lifts and lights it.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { reducedMotion, isMobile } from '../lib/env.js';
+import { reducedMotion, isMobile, tuneRenderer, warmUp } from '../lib/env.js';
 
 const TAU = Math.PI * 2;
 const R = 0.8; // drum radius
@@ -424,7 +424,8 @@ export async function createCylinders(host, opts) {
   ]).catch(() => {});
 
   const renderer = new THREE.WebGLRenderer({ antialias: !lite, alpha: true, powerPreference: lite ? 'default' : 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, lite ? 1.5 : 2));
+  tuneRenderer(renderer);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, lite ? 1.25 : 1.5));
   renderer.setClearColor(0x000000, 0);
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 1.05;
@@ -636,6 +637,7 @@ export async function createCylinders(host, opts) {
   window.addEventListener('pointercancel', onUp);
   target.addEventListener('pointerleave', onLeave);
 
+  await warmUp(renderer, scene, camera); // shaders compile off the main thread before the first frame
   // ---------- loop ----------
   const io = new IntersectionObserver(([e]) => { state.visible = e.isIntersecting; if (state.visible) wake(); }, { rootMargin: '10% 0px' });
   io.observe(host);

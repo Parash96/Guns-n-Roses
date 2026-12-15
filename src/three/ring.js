@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { gsap } from 'gsap';
 import { loadFigure } from '../figures/loader.js';
 import { createPost } from './post.js';
-import { quality, reducedMotion, isMobile } from '../lib/env.js';
+import { quality, reducedMotion, isMobile, tuneRenderer, warmUp, yieldFrame } from '../lib/env.js';
 
 const TAU = Math.PI * 2;
 const wrap = (a) => ((a % TAU) + TAU + Math.PI) % TAU - Math.PI; // to [-π, π)
@@ -17,6 +17,7 @@ export async function createRing(container, { members, onFront, onOpen }) {
   const R = 3.5;
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
+  tuneRenderer(renderer);
   renderer.setPixelRatio(quality.pixelRatio);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.shadowMap.enabled = quality.shadows;
@@ -74,7 +75,10 @@ export async function createRing(container, { members, onFront, onOpen }) {
   // ---------- figures ----------
   const ring = new THREE.Group();
   scene.add(ring);
-  const loaded = await Promise.all(members.map((m) => loadFigure(m.id)));
+  // one figure at a time with a yield between, so building nine sculpted figures never
+  // freezes the page (it was one ~2 s task)
+  const loaded = [];
+  for (const m of members) { loaded.push(await loadFigure(m.id)); await yieldFrame(); }
   const slots = loaded.map(({ group, signatureMove }, i) => {
     const holder = new THREE.Group();
     const theta = i * step;
@@ -254,6 +258,7 @@ export async function createRing(container, { members, onFront, onOpen }) {
   new IntersectionObserver(([e]) => { visible = e.isIntersecting; }, { threshold: 0.01 }).observe(container);
   const timer = new THREE.Timer();
   goTo(0, { duration: 0 });
+  await warmUp(renderer, scene, camera); // shaders compile off the main thread before the first frame
 
   function frame() {
     timer.update();

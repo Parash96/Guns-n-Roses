@@ -8,7 +8,7 @@ import { TextGeometry } from 'three/addons/geometries/TextGeometry.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createPost } from './post.js';
 import { rustMaps } from './rust.js';
-import { quality, reducedMotion, isMobile } from '../lib/env.js';
+import { quality, reducedMotion, isMobile, tuneRenderer, warmUp } from '../lib/env.js';
 
 const RED = new THREE.Color(0xe01e26);
 const WARM = new THREE.Color(0xffd2a0);
@@ -16,6 +16,7 @@ const WARM = new THREE.Color(0xffd2a0);
 export async function createStage(container, opts = {}) {
   const photoMode = !!opts.photo;
   const renderer = new THREE.WebGLRenderer({ antialias: !quality.bloom, powerPreference: 'high-performance' });
+  tuneRenderer(renderer);
   renderer.setPixelRatio(quality.pixelRatio);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
@@ -290,6 +291,24 @@ export async function createStage(container, opts = {}) {
     camera.fov = isNarrow ? 52 : camera.aspect < 1.4 ? 46 : 38;
     camera.updateProjectionMatrix();
     if (photo) { photo.fit(camera); opts.onPhotoRect?.(photo.rect); }
+    opts.onTitleRect?.(titleRect());
+  }
+  // the chrome title's screen box at the rest pose (fractions of the stage), so the
+  // instant DOM title (shown while WebGL warms up) can sit exactly where it will be
+  function titleRect() {
+    const cam = camera.clone();
+    cam.position.copy(camBase);
+    cam.lookAt(lookAt);
+    cam.updateMatrixWorld();
+    title.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(title);
+    let x0 = 1, x1 = 0, y0 = 1, y1 = 0;
+    for (let i = 0; i < 4; i++) { // the front face
+      const v = new THREE.Vector3(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, box.max.z).project(cam);
+      const x = (v.x + 1) / 2, y = (1 - v.y) / 2;
+      x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+    }
+    return { left: x0, top: y0, width: x1 - x0, height: y1 - y0, lines: narrow ? 2 : 1 };
   }
   resize();
   window.addEventListener('resize', resize);
@@ -339,6 +358,7 @@ export async function createStage(container, opts = {}) {
     post.tick(t);
     post.render();
   }
+  await warmUp(renderer, scene, camera); // shaders compile off the main thread before the first frame
   renderer.setAnimationLoop(() => { if (visible) frame(); });
   frame();
 
