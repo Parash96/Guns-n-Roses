@@ -1,0 +1,65 @@
+// Lazy lifecycle for heavy effects: init when the element nears the viewport,
+// dispose when it is far away again (two observers give some hysteresis so
+// an effect does not thrash at the boundary).
+
+/**
+ * @param {Element} el
+ * @param {() => Promise<{dispose: () => void}> | {dispose: () => void}} init
+ * @param {{ near?: string, far?: string }} [opts]
+ */
+export function lazyEffect(el, init, { near = '60% 0px', far = '180% 0px' } = {}) {
+  let inst = null;
+  let pending = null;
+  let wantAlive = false;
+
+  const start = () => {
+    wantAlive = true;
+    if (inst || pending) return;
+    pending = Promise.resolve()
+      .then(init)
+      .then((i) => {
+        pending = null;
+        inst = i;
+        if (!wantAlive) stop(); // scrolled far away while loading
+      })
+      .catch((err) => { pending = null; console.warn('Effect unavailable:', err); });
+  };
+  const stop = () => {
+    wantAlive = false;
+    if (!inst) return;
+    try { inst.dispose(); } catch (err) { console.warn(err); }
+    inst = null;
+  };
+
+  const nearIO = new IntersectionObserver(([e]) => { if (e.isIntersecting) start(); }, { rootMargin: near });
+  const farIO = new IntersectionObserver(([e]) => { if (!e.isIntersecting) stop(); }, { rootMargin: far });
+  nearIO.observe(el);
+  farIO.observe(el);
+  return { get instance() { return inst; } };
+}
+
+/** Tracks whether an element is on screen right now (for pausing render loops). */
+export function onScreen(el, margin = '0px') {
+  const state = { visible: false };
+  const io = new IntersectionObserver(([e]) => { state.visible = e.isIntersecting; }, { rootMargin: margin });
+  io.observe(el);
+  state.disconnect = () => io.disconnect();
+  return state;
+}
+
+/** A smoothed page-scroll velocity tracker (px per second). Call once per frame. */
+export function velocityTracker(smooth = 10) {
+  let lastY = window.scrollY;
+  let lastT = performance.now();
+  let vel = 0;
+  return () => {
+    const t = performance.now();
+    const dt = (t - lastT) / 1000;
+    if (dt <= 0) return vel;
+    const y = window.scrollY;
+    const raw = (y - lastY) / dt;
+    vel += (raw - vel) * (1 - Math.exp(-dt * smooth));
+    lastY = y; lastT = t;
+    return vel;
+  };
+}

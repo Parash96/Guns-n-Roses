@@ -9,6 +9,7 @@ import { initSlams } from './lib/slam.js';
 import { ampLeave, ampArrive } from './lib/transition.js';
 import { reducedMotion, webglAvailable } from './lib/env.js';
 import { members } from './data/members.js';
+import { initFx } from './fx/index.js';
 
 const memberUrl = (id) => `${import.meta.env.BASE_URL}member.html?id=${id}`;
 
@@ -16,6 +17,7 @@ initSmooth();
 initSplitFlap();
 initSlams();
 ampArrive();
+initFx(); // whammy gallery, tour paper, the pit, cursor smoke (all lazy)
 
 // ---------- pinned chapters ----------
 if (!reducedMotion) {
