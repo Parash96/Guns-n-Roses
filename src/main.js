@@ -154,7 +154,7 @@ if (canWebGL) {
         roleEl.textContent = `${m.role} · ${m.years}`;
         liveEl.textContent = `${m.name}, ${m.role}, at the front. Press Enter to read the story.`;
         roster.querySelectorAll('a').forEach((a) => a.setAttribute('aria-current', String(a.dataset.id === m.id)));
-        if (!reducedMotion) gsap.fromTo([nameEl, roleEl], { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.45, stagger: 0.06, ease: 'power3.out' });
+        if (!reducedMotion) gsap.fromTo([nameEl, roleEl], { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.4, stagger: 0.04, ease: 'power3.out' });
       },
       onOpen: (m) => ampLeave(memberUrl(m.id)),
     });

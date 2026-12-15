@@ -60,7 +60,7 @@ export function initLive(root) {
       gsap.set(cap, { opacity: 0, y: 14 });
       ScrollTrigger.create({
         trigger: g, containerAnimation: slide, start: 'left 85%', once: true,
-        onEnter: () => { scramble(g.querySelector('.gig__year'), { duration: 0.7 }); gsap.to(cap, { opacity: 1, y: 0, duration: 0.6, stagger: 0.07, ease: 'power3.out' }); },
+        onEnter: () => { scramble(g.querySelector('.gig__year'), { duration: 0.7 }); gsap.to(cap, { opacity: 1, y: 0, duration: 0.5, stagger: 0.04, ease: 'power3.out' }); },
       });
     });
   } else {

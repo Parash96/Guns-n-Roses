@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { gsap } from 'gsap';
 import { loadFigure } from '../figures/loader.js';
+import { mergeStatic } from './merge.js';
 import { createPost } from './post.js';
 import { quality, reducedMotion, isMobile, tuneRenderer, warmUp, yieldFrame, adaptiveResolution } from '../lib/env.js';
 
@@ -80,7 +81,7 @@ export async function createRing(container, { members, onFront, onOpen }) {
   // one figure at a time with a yield between, so building nine sculpted figures never
   // freezes the page (it was one ~2 s task)
   const loaded = [];
-  for (const m of members) { loaded.push(await loadFigure(m.id)); await yieldFrame(); }
+  for (const m of members) { const f = await loadFigure(m.id); mergeStatic(f.group); loaded.push(f); await yieldFrame(); }
   const slots = loaded.map(({ group, signatureMove }, i) => {
     const holder = new THREE.Group();
     const theta = i * step;
@@ -313,7 +314,9 @@ export async function createRing(container, { members, onFront, onOpen }) {
   const adapt = adaptiveResolution({
     max: renderer.getPixelRatio(), min: isMobile ? 0.75 : 0.85,
     apply: (pr) => { renderer.setPixelRatio(pr); post.composer?.setPixelRatio(pr); resize(); },
+    atFloor: () => post.dropBloom(),
   });
+  frame(); // the first frame (bloom passes compile, textures upload) happens in the build, not on arrival
   renderer.setAnimationLoop(() => { if (visible) { frame(); adapt(); } });
 
   window.__dbgRing = { scene, renderer, post, key }; // DEBUG-REMOVE

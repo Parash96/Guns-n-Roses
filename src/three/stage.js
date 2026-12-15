@@ -395,6 +395,7 @@ export async function createStage(container, opts = {}) {
   const adapt = adaptiveResolution({
     max: renderer.getPixelRatio(), min: isMobile ? 0.75 : 0.85,
     apply: (pr) => { renderer.setPixelRatio(pr); post.composer?.setPixelRatio(pr); emberMat.uniforms.uPR.value = pr; resize(); },
+    atFloor: () => post.dropBloom(),
   });
   renderer.setAnimationLoop(() => { if (visible) { frame(); adapt(); } });
   frame();

@@ -224,5 +224,5 @@ filtersEl.addEventListener('click', (ev) => {
 });
 
 if (!reducedMotion) {
-  gsap.from('.tl-intro__body', { y: 30, opacity: 0, duration: 0.8, delay: 0.4, ease: 'power3.out' });
+  gsap.from('.tl-intro__body', { y: 30, opacity: 0, duration: 0.55, delay: 0.1, ease: 'power3.out' });
 }

@@ -4,7 +4,7 @@
 // motion gets static ones (or none).
 import '../styles/fx.css';
 import { gsap } from '../lib/smooth.js';
-import { reducedMotion, isMobile, quality, webglAvailable } from '../lib/env.js';
+import { reducedMotion, isMobile, quality, webglAvailable, yieldFrame } from '../lib/env.js';
 import { lazyEffect, velocityTracker } from './lazy.js';
 const loadArt = () => import('./art.js');
 
@@ -18,16 +18,21 @@ export function initFx() {
   if (wSection) {
     const slots = [...wSection.querySelectorAll('[data-tile]')];
     let tiles = null;
-    const ensureTiles = async () => {
-      if (tiles) return tiles;
+    let drawing = null;
+    const ensureTiles = () => (tiles ? Promise.resolve(tiles) : (drawing ||= drawTiles()));
+    const drawTiles = async () => {
       const { fontsReady, galleryTiles, drawTile } = await loadArt();
       await fontsReady();
-      tiles = slots.map((slot, i) => {
+      // one tile per task, so drawing the art never blocks a scroll frame
+      const out = [];
+      for (const [i, slot] of slots.entries()) {
+        await yieldFrame();
         const c = drawTile(galleryTiles[i % galleryTiles.length], isMobile ? 420 : 600, isMobile ? 560 : 800);
         c.setAttribute('aria-hidden', 'true');
         slot.appendChild(c);
-        return c;
-      });
+        out.push(c);
+      }
+      tiles = out;
       return tiles;
     };
     lazyEffect(wSection, async () => {
@@ -47,7 +52,7 @@ export function initFx() {
         return { dispose() { gsap.ticker.remove(tick); grid.style.removeProperty('--skew'); } };
       }
       const { createWhammyGallery } = await import('./gallery.js');
-      return (handles.gallery = createWhammyGallery(wSection, t, { pixelRatio: quality.pixelRatio }));
+      return (handles.gallery = await createWhammyGallery(wSection, t, { pixelRatio: quality.pixelRatio }));
     }, { near: '80% 0px', far: '200% 0px' });
   }
 

@@ -9,7 +9,7 @@ export function initHero(hero) {
   const lede = hero.querySelector('[data-hero-slam]');
   const kicker = hero.querySelector('.kicker');
   if (reducedMotion || !lede) return;
-  const { tl } = slamLines(lede, { trigger: null, stagger: 0.14 });
-  gsap.from(kicker, { opacity: 0, y: 10, duration: 0.8, delay: 0.5, ease: 'power3.out' });
-  gsap.delayedCall(0.75, () => tl.play());
+  const { tl } = slamLines(lede, { trigger: null, stagger: 0.05 });
+  gsap.from(kicker, { opacity: 0, y: 10, duration: 0.5, delay: 0.15, ease: 'power3.out' });
+  gsap.delayedCall(0.25, () => tl.play());
 }

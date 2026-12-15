@@ -34,23 +34,34 @@ export async function warmUp(renderer, scene, camera) {
 export const yieldFrame = () => new Promise((r) => (globalThis.scheduler?.yield ? scheduler.yield().then(r) : setTimeout(r, 0)));
 
 /** Dynamic resolution for a render loop: call the returned function with each rendered
- *  frame's time (ms). When the median of a 40-frame window is over ~20 ms (the GPU can't
- *  keep up at this pixel ratio), it steps the ratio down by 0.25 via apply(pr), never
- *  below `min`. Strong GPUs never see a change; weak ones settle within a second. */
-export function adaptiveResolution({ max, min = 1, apply }) {
-  let pr = max;
+ *  frame. When the median of a 40-frame window is over ~20 ms (the GPU can't keep up at
+ *  this pixel ratio), it lowers the ratio via apply(pr), never below `min`; if it is still
+ *  slow there, atFloor() is called once (e.g. to drop bloom). Strong GPUs never see a change; weak ones settle within a second. */
+let gpuScale = 1; // what earlier scenes learned: later ones start there, sparing a resize
+export function adaptiveResolution({ max, min = 1, apply, atFloor }) {
+  const top = max;
+  let pr = Math.max(min, Math.floor(max * gpuScale * 20) / 20);
+  if (pr < max) apply(pr);
   const win = [];
   let last = 0;
   return () => {
     const now = performance.now();
     const dt = last ? now - last : 0;
     last = now;
-    if (!dt || dt > 120 || pr <= min) return; // first frame, a pause or tab switch, or done
+    if (!dt || dt > 120 || (pr <= min && !atFloor)) return; // first frame, a pause or tab switch, or done
     win.push(dt);
     if (win.length < 40) return;
     win.sort((a, b) => a - b);
     const med = win[20];
     win.length = 0;
-    if (med > 20) { pr = Math.max(min, Math.round((pr - 0.25) * 100) / 100); apply(pr); last = 0; }
+    if (med > 20 && pr <= min) { atFloor(); atFloor = null; last = 0; return; } // still slow at the floor: shed the last extra
+    if (med > 20) {
+      // jump straight to the ratio that should fit a 60 Hz frame (pixel cost ∝ ratio²), in 0.05 steps;
+      // each resize reallocates buffers, so one jump beats several small steps
+      const next = Math.floor(pr * Math.sqrt(16.7 / med) * 20) / 20;
+      pr = Math.max(min, Math.min(pr - 0.1, next));
+      gpuScale = Math.min(gpuScale, pr / top);
+      apply(pr); last = 0;
+    }
   };
 }

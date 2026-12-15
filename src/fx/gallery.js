@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { gsap } from '../lib/smooth.js';
 import { velocityTracker, onScreen } from './lazy.js';
-import { tuneRenderer, adaptiveResolution } from '../lib/env.js';
+import { tuneRenderer, adaptiveResolution, warmUp, yieldFrame } from '../lib/env.js';
 
 const vert = /* glsl */ `
   uniform float uVel;
@@ -55,7 +55,7 @@ const frag = /* glsl */ `
  * @param {HTMLElement} section  the gallery section (used for visibility)
  * @param {HTMLCanvasElement[]} tiles  the DOM art canvases, already drawn
  */
-export function createWhammyGallery(section, tiles, { pixelRatio = 1.5 } = {}) {
+export async function createWhammyGallery(section, tiles, { pixelRatio = 1.5 } = {}) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'default' });
   tuneRenderer(renderer);
   renderer.setPixelRatio(pixelRatio);
@@ -70,7 +70,10 @@ export function createWhammyGallery(section, tiles, { pixelRatio = 1.5 } = {}) {
   const geo = new THREE.PlaneGeometry(1, 1, 24, 32);
   const shared = { uVel: { value: 0 }, uTime: { value: 0 } };
 
-  const planes = tiles.map((canvas, i) => {
+  // textures upload one per task here, not all in the first visible frame
+  const planes = [];
+  for (const [i, canvas] of tiles.entries()) {
+    await yieldFrame();
     const tex = new THREE.CanvasTexture(canvas);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = 4;
@@ -80,8 +83,9 @@ export function createWhammyGallery(section, tiles, { pixelRatio = 1.5 } = {}) {
     });
     const mesh = new THREE.Mesh(geo, mat);
     scene.add(mesh);
-    return { canvas, mesh, tex, mat };
-  });
+    renderer.initTexture(tex);
+    planes.push({ canvas, mesh, tex, mat });
+  }
 
   let W = 0, H = 0;
   function resize() {
@@ -92,6 +96,7 @@ export function createWhammyGallery(section, tiles, { pixelRatio = 1.5 } = {}) {
   }
   resize();
   window.addEventListener('resize', resize);
+  await warmUp(renderer, scene, camera);
 
   const vis = onScreen(section, '10% 0px');
   const vel = velocityTracker(9);

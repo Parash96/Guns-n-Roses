@@ -233,7 +233,7 @@ if (pinned) {
   const eraTime = (i) => (i === 0 ? 0 : i * (HOLD + TR) + HOLD * 0.35);
   const eraScroll = (i) => st.start + (eraTime(i) / total) * (st.end - st.start);
   jumpTo = (i, { instant = false } = {}) => {
-    if (lenis) lenis.scrollTo(eraScroll(i), { duration: 1.6, immediate: instant, force: true });
+    if (lenis) lenis.scrollTo(eraScroll(i), { duration: 1.0, immediate: instant, force: true });
     else window.scrollTo(0, eraScroll(i));
   };
   // keyboard: tabbing into an era that is not on screen brings it on screen
@@ -326,5 +326,5 @@ if (webglAvailable()) {
 }
 
 if (!reducedMotion) {
-  gsap.from('.al-intro__body > *, .al-index li', { y: 30, opacity: 0, stagger: 0.05, duration: 0.8, delay: 0.3, ease: 'power3.out' });
+  gsap.from('.al-intro__body > *, .al-index li', { y: 30, opacity: 0, stagger: 0.04, duration: 0.55, delay: 0.1, ease: 'power3.out' });
 }
