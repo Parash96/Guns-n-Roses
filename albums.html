@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Albums: an unofficial Guns N' Roses fan tribute</title>
+  <meta name="description" content="Every Guns N' Roses record from Appetite for Destruction to the newest singles, each in its own era look. An unofficial fan tribute, not affiliated with the band." />
+  <meta name="theme-color" content="#0b0a09" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <script>try{if(sessionStorage.getItem('amp-transition')==='1'&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('amp-incoming')}catch(e){}</script>
+</head>
+<body class="page-albums">
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="nav" data-nav>
+    <a class="nav__brand flap" href="/" aria-label="Home">GN'R / FAN TRIBUTE</a>
+    <nav aria-label="Main">
+      <ul class="nav__list">
+        <li><a class="flap" href="/#origins">Origins</a></li>
+        <li><a class="flap" href="/#live">Live</a></li>
+        <li><a class="flap" href="/#band">The Band</a></li>
+        <li><a class="flap" href="/albums.html" aria-current="page">Albums</a></li>
+        <li><a class="flap" href="/timeline.html">Timeline</a></li>
+        <li><a class="flap" href="https://www.gunsnroses.com/" rel="noopener" target="_blank">Tour ↗</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main id="main" class="albums">
+    <section class="al-intro" aria-labelledby="albums-title">
+      <p class="chapter__num">Albums · 1987 → 2025</p>
+      <h1 id="albums-title" class="al-intro__title slam" data-slam>
+        <span>Seven eras.</span>
+        <span>One needle.</span>
+      </h1>
+      <div class="al-intro__body">
+        <p>From the street-level roar of 1987 to the vault songs finished decades later. Each record gets its own room. The art is ours: no covers, no lyrics, just the story in our own words and the track titles.</p>
+        <p class="al-intro__note">The players are Spotify's own. Nothing from Spotify loads until you press play.</p>
+      </div>
+      <ol class="al-index" aria-label="Jump to an era" data-index></ol>
+    </section>
+
+    <div class="al-stage" data-stage>
+      <div class="al-deck" data-deck></div>
+      <nav class="al-dots" aria-label="Eras" data-dots></nav>
+    </div>
+
+    <section class="al-sources" aria-labelledby="al-sources-title">
+      <h2 id="al-sources-title">Sources</h2>
+      <p>Dates, line-ups and track lists checked on 15 December 2026. Written in our own words; corrections welcome.</p>
+      <div class="al-sources__list" data-sources></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p class="footer__big">Unofficial fan tribute.<br />Not affiliated with Guns N' Roses.</p>
+    <p>No official logos, photos, artwork, recordings or lyrics are used here. All figures, type and words are original fan work. Players are official Spotify embeds and load only when you press play.</p>
+    <p>Tour dates, tickets and news: <a href="https://www.gunsnroses.com/" target="_blank" rel="noopener">gunsnroses.com</a></p>
+  </footer>
+
+  <svg style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true" focusable="false" data-filters></svg>
+  <div class="amp" data-amp aria-hidden="true"><div class="amp__glow"></div><div class="amp__wipe"></div></div>
+  <div class="grain" aria-hidden="true"></div>
+
+  <script type="module" src="/src/albums.js"></script>
+</body>
+</html>
