@@ -3,6 +3,11 @@ import { reducedMotion } from './env.js';
 
 const KEY = 'amp-transition';
 
+/* Web Storage can throw on access (all cookies blocked) or on write (quota); never let that break navigation. */
+const ssGet = (k) => { try { return sessionStorage.getItem(k); } catch (e) { return null; } };
+const ssSet = (k, v) => { try { sessionStorage.setItem(k, v); return true; } catch (e) { return false; } };
+const ssDel = (k) => { try { sessionStorage.removeItem(k); } catch (e) { /* ignore */ } };
+
 /**
  * "Amp powering on": flicker, valve-glow hum light, then a wipe.
  * leave(url) plays the out half and navigates; arrive() plays the in half.
@@ -10,11 +15,15 @@ const KEY = 'amp-transition';
 export function ampLeave(url, { beforeWipe } = {}) {
   const amp = document.querySelector('[data-amp]');
   if (reducedMotion || !amp) { location.href = url; return; }
-  sessionStorage.setItem(KEY, '1');
+  ssSet(KEY, '1');
+  let gone = false;
+  const go = () => { if (gone) return; gone = true; location.href = url; };
+  // rAF/GSAP pause in background tabs: never strand the click
+  setTimeout(go, 1500);
   const glow = amp.querySelector('.amp__glow');
   const wipe = amp.querySelector('.amp__wipe');
   amp.classList.add('is-on');
-  const tl = gsap.timeline({ onComplete: () => { location.href = url; } });
+  const tl = gsap.timeline({ onComplete: go });
   tl.set(glow, { opacity: 0, scaleX: 0.2 })
     // flicker
     .to(glow, { opacity: 0.9, duration: 0.05 })
@@ -30,8 +39,8 @@ export function ampLeave(url, { beforeWipe } = {}) {
 
 export function ampArrive() {
   const amp = document.querySelector('[data-amp]');
-  const incoming = sessionStorage.getItem(KEY) === '1';
-  sessionStorage.removeItem(KEY);
+  const incoming = ssGet(KEY) === '1';
+  ssDel(KEY);
   document.documentElement.classList.remove('amp-incoming');
   if (!amp || !incoming || reducedMotion) return Promise.resolve(false);
   const glow = amp.querySelector('.amp__glow');
@@ -50,7 +59,7 @@ export function ampArrive() {
 
 /** Call from an inline-free early point to keep the screen covered on arrival. */
 export function markIncoming() {
-  if (sessionStorage.getItem(KEY) === '1' && !reducedMotion) document.documentElement.classList.add('amp-incoming');
+  if (ssGet(KEY) === '1' && !reducedMotion) document.documentElement.classList.add('amp-incoming');
 }
 
 /**
