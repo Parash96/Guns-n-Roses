@@ -8,7 +8,7 @@ import { TextGeometry } from 'three/addons/geometries/TextGeometry.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createPost } from './post.js';
 import { rustMaps } from './rust.js';
-import { quality, reducedMotion, isMobile, tuneRenderer, warmUp, adaptiveResolution, yieldFrame } from '../lib/env.js';
+import { quality, reducedMotion, lite, tuneRenderer, warmUp, adaptiveResolution, yieldFrame } from '../lib/env.js';
 
 const RED = new THREE.Color(0xe01e26);
 
@@ -183,7 +183,7 @@ export async function createStage(container, opts = {}) {
 
   const coneMat = (color) => new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
-    uniforms: { uColor: { value: color }, uTime: { value: 0 }, uIntensity: { value: (isMobile ? 0.5 : 0.38) * (photoMode ? 0.7 : 1) } },
+    uniforms: { uColor: { value: color }, uTime: { value: 0 }, uIntensity: { value: (lite ? 0.5 : 0.38) * (photoMode ? 0.7 : 1) } },
     vertexShader: /* glsl */`
       varying float vH; varying vec3 vN; varying vec3 vView;
       void main(){
@@ -292,7 +292,7 @@ export async function createStage(container, opts = {}) {
       }`,
   });
   const smokes = [];
-  const smokeCount = isMobile ? 3 : 6;
+  const smokeCount = lite ? 3 : 6;
   for (let i = 0; i < smokeCount; i++) {
     const s = new THREE.Mesh(new THREE.PlaneGeometry(14, 7), smokeMat);
     s.position.set((i - smokeCount / 2) * 2.5, 1.2 + (i % 3) * 0.9, -2 + (i % 2) * 2.6);
@@ -307,7 +307,7 @@ export async function createStage(container, opts = {}) {
   let photo = null;
   if (opts.photo) {
     const { createBandPhoto } = await import('../home/heroPhoto.js');
-    photo = createBandPhoto({ src: opts.photo, reducedMotion, mobile: isMobile });
+    photo = createBandPhoto({ src: opts.photo, reducedMotion, mobile: lite });
     camera.add(photo.mesh);
     scene.add(camera);
   }
@@ -399,7 +399,7 @@ export async function createStage(container, opts = {}) {
   }
   await warmUp(renderer, scene, camera); // shaders compile off the main thread before the first frame
   const adapt = adaptiveResolution({
-    max: renderer.getPixelRatio(), min: isMobile ? 0.75 : 0.85,
+    max: renderer.getPixelRatio(), min: lite ? 0.75 : 0.85,
     apply: (pr) => { renderer.setPixelRatio(pr); post.composer?.setPixelRatio(pr); emberMat.uniforms.uPR.value = pr; resize(); },
     atFloor: () => post.dropBloom(),
   });

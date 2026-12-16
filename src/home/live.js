@@ -7,14 +7,14 @@
 // second (smooth fades, never full on/off), and each crowd light pulses slower
 // than once a second. Reduced motion draws one still frame.
 import { gsap, ScrollTrigger } from '../lib/smooth.js';
-import { reducedMotion, isMobile } from '../lib/env.js';
+import { reducedMotion, isMobile, lite } from '../lib/env.js';
 import { lazyEffect, onScreen } from '../fx/lazy.js';
 import { slamLines, scrubWords, scramble, dropChars } from './text.js';
 
 export function initLive(root) {
   if (!root) return;
   const crowd = root.querySelector('[data-crowd]');
-  if (crowd) lazyEffect(crowd, () => createCrowd(crowd, { count: isMobile ? 90 : 260, still: reducedMotion }), { near: '40% 0px', far: '150% 0px' });
+  if (crowd) lazyEffect(crowd, () => createCrowd(crowd, { count: lite ? 90 : 260, still: reducedMotion }), { near: '40% 0px', far: '150% 0px' });
   if (reducedMotion) { root.classList.add('is-still'); return; }
 
   // ---------- beams: slow sweeps + a gentle, strobe-safe breathing ----------

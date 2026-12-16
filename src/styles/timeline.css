@@ -152,3 +152,6 @@
 .tl-sources li { margin-bottom: .35rem; }
 .tl-sources a { color: var(--bone-dim); text-underline-offset: 3px; }
 .tl-sources a:hover { color: var(--bone); }
+
+@media (pointer: coarse) { .chip { min-height: 44px; } .tl-member, .tl-entry__album, .tl-entry__src { padding-block: .8rem; margin-block: -.8rem; } }
+@media (max-width: 640px) { .chip, .chip small { font-size: .72rem; } }

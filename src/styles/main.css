@@ -355,6 +355,28 @@ html.amp-incoming .amp__wipe { clip-path: inset(0 0 0 0); }
   .story__ch { min-height: auto; padding-bottom: 4rem; }
 }
 
+
+/* ---------- touch: ≥ 44 px hit areas without changing the look ----------
+   Padding grows the target, the matching negative margin keeps the layout where it was. */
+@media (pointer: coarse) {
+  .flap, .nav__brand, .roster a, .footer__index a, .back, .credits__back a, .credit__title a {
+    display: inline-block; padding-block: 1rem; margin-block: -1rem;
+  }
+  .flap { display: inline-flex; }
+  .nav__brand { display: inline-grid; }
+  .roster a { padding-inline: .5rem; margin-inline: -.5rem; }
+  .footer p a, .credit__meta a, .tl-entry a, .era__lineup a, .player__open, .ha__all, .ha__list a, [data-sources] a, .al-index a {
+    padding-block: 1rem; margin-block: -1rem;
+  }
+  .ha__head .ha__all { padding-block: 1rem; margin-block: -.8rem; }
+  .al-index a { display: inline-block; }
+  .ha__all, .player__open, .ha__list a { display: inline-block; }
+}
+@media (max-width: 640px) {
+  .story__status { font-size: .72rem; }
+  .credit__meta dt { font-size: .72rem; }
+}
+
 /* ---------- reduced motion ---------- */
 @media (prefers-reduced-motion: reduce) {
   .grain { animation: none; }

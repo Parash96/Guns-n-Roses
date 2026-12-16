@@ -375,3 +375,7 @@ html:not(.al-pinned).has-drums .era__drum { height: min(46vh, 420px); }
   .vinyl__arm { transition: none; }
   .era--chinese .art-c, .era--chinese .era__kicker::after { animation: none; }
 }
+
+/* touch: bigger targets; phones: readable small print */
+@media (pointer: coarse) { .single__play { min-height: 44px; min-width: 44px; } .al-pinned.has-drums .single__play { padding: .55rem .8rem; } }
+@media (max-width: 640px) { .player__note { font-size: .72rem; } .single__play { font-size: .72rem; } }

@@ -5,7 +5,7 @@
 // it with inertia, and hover lifts and lights it.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { reducedMotion, isMobile, tuneRenderer, warmUp, adaptiveResolution } from '../lib/env.js';
+import { reducedMotion, lite as perfLite, tuneRenderer, warmUp, adaptiveResolution } from '../lib/env.js';
 
 const TAU = Math.PI * 2;
 const R = 0.8; // drum radius
@@ -415,7 +415,7 @@ const REFLECT_FS = /* glsl */`
 export async function createCylinders(host, opts) {
   const { eras, onPick, onHover } = opts;
   const N = eras.length;
-  const lite = isMobile;
+  const lite = perfLite;
   const arc = { step: 0.62, rx: 3.0, rz: 3.6, reach: lite ? 1.15 : 2.2, ...(opts.arc || {}) };
 
   await Promise.all([

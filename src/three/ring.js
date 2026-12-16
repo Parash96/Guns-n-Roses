@@ -7,7 +7,7 @@ import { gsap } from 'gsap';
 import { loadFigure } from '../figures/loader.js';
 import { mergeStatic } from './merge.js';
 import { createPost } from './post.js';
-import { quality, reducedMotion, isMobile, tuneRenderer, warmUp, yieldFrame, adaptiveResolution } from '../lib/env.js';
+import { quality, reducedMotion, lite, tuneRenderer, warmUp, yieldFrame, adaptiveResolution } from '../lib/env.js';
 
 const TAU = Math.PI * 2;
 const wrap = (a) => ((a % TAU) + TAU + Math.PI) % TAU - Math.PI; // to [-π, π)
@@ -255,6 +255,8 @@ export async function createRing(container, { members, onFront, onOpen }) {
   const post = createPost(renderer, scene, camera, { bloom: quality.bloom, strength: 0.3, radius: 0.4, threshold: 0.95 });
   resize();
   window.addEventListener('resize', resize);
+  // the pin spacer takes its new size a moment after `resize` (ScrollTrigger refreshes later): follow the box itself
+  new ResizeObserver(resize).observe(container);
 
   // ---------- loop ----------
   let visible = true;
@@ -312,7 +314,7 @@ export async function createRing(container, { members, onFront, onOpen }) {
     post.render();
   }
   const adapt = adaptiveResolution({
-    max: renderer.getPixelRatio(), min: isMobile ? 0.75 : 0.85,
+    max: renderer.getPixelRatio(), min: lite ? 0.75 : 0.85,
     apply: (pr) => { renderer.setPixelRatio(pr); post.composer?.setPixelRatio(pr); resize(); },
     atFloor: () => post.dropBloom(),
   });
