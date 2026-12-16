@@ -26,6 +26,8 @@ const memberUrl = (id) => `${import.meta.env.BASE_URL}member.html?id=${id}`;
 const lenis = initSmooth();
 // pins (the band ring, the Live road) change the page height on every refresh: keep Lenis's limits in step
 if (lenis) ScrollTrigger.addEventListener('refresh', () => lenis.resize());
+// phones rotating: scenes listen to `resize`; re-measure the pins once the new size has settled
+window.addEventListener('orientationchange', () => setTimeout(() => ScrollTrigger.refresh(), 300));
 
 // Arriving with a hash (e.g. /#pit from another page): pinned sections change the
 // layout after load, so land on the target again once the layout has settled.

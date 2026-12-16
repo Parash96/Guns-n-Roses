@@ -6,8 +6,18 @@ export const isMobile = mq('(max-width: 820px)') || mq('(pointer: coarse)');
 /** Lighter effects on phones: no bloom, fewer particles, lower pixel ratio.
  *  Desktop caps the pixel ratio at 1.5: on a 2× screen that is ~44% fewer pixels to shade
  *  than 2×, and the grain/bloom hide the difference. */
-export const quality = isMobile
-  ? { pixelRatio: Math.min(window.devicePixelRatio, 1.25), bloom: false, embers: 260, shadows: false }
+/** THE performance tier. 'lite' = lighter effects (phones/tablets today; a weak-desktop-GPU
+ *  check can set it too). Scenes that lighten effects read this, not isMobile. Layout choices
+ *  (what fits the screen) still use isMobile. */
+export const perfTier = isMobile ? 'lite' : 'full';
+export const lite = perfTier === 'lite';
+
+/** A phone-class device that is likely to be short on CPU/GPU: touch + few cores or little memory.
+ *  Detected by capability (not width), so a big iPad with 6+ cores keeps the full phone tier but
+ *  not the extra cuts. */
+export const lowEnd = lite && ((navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 3);
+export const quality = lite
+  ? { pixelRatio: lowEnd ? 1 : Math.min(window.devicePixelRatio, 1.25), bloom: false, embers: lowEnd ? 140 : 260, shadows: false }
   : { pixelRatio: Math.min(window.devicePixelRatio, 1.5), bloom: true, embers: 1400, shadows: true };
 
 /** Whether WebGL is offered here. A cheap check: probing with a real context costs

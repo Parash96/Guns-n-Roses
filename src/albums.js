@@ -275,6 +275,7 @@ document.addEventListener('click', (ev) => {
 
 // deep link from the timeline: albums.html#era-<id>
 const hashIdx = eras.findIndex((e) => `#era-${e.id}` === location.hash);
+window.addEventListener('orientationchange', () => setTimeout(() => { ScrollTrigger.refresh(); lenis?.resize(); }, 300));
 if (hashIdx >= 0) {
   history.replaceState(null, '', location.pathname);
   const go = () => { ScrollTrigger.refresh(); lenis?.resize(); jumpTo(hashIdx, { instant: true }); };

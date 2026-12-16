@@ -4,7 +4,7 @@
 // motion gets static ones (or none).
 import '../styles/fx.css';
 import { gsap } from '../lib/smooth.js';
-import { reducedMotion, isMobile, quality, webglAvailable, yieldFrame } from '../lib/env.js';
+import { reducedMotion, lite, quality, webglAvailable, yieldFrame } from '../lib/env.js';
 import { lazyEffect, velocityTracker } from './lazy.js';
 const loadArt = () => import('./art.js');
 
@@ -27,7 +27,7 @@ export function initFx() {
       const out = [];
       for (const [i, slot] of slots.entries()) {
         await yieldFrame();
-        const c = drawTile(galleryTiles[i % galleryTiles.length], isMobile ? 420 : 600, isMobile ? 560 : 800);
+        const c = drawTile(galleryTiles[i % galleryTiles.length], lite ? 420 : 600, lite ? 560 : 800);
         c.setAttribute('aria-hidden', 'true');
         slot.appendChild(c);
         out.push(c);
@@ -38,7 +38,7 @@ export function initFx() {
     lazyEffect(wSection, async () => {
       const t = await ensureTiles();
       if (reducedMotion) return { dispose() {} };
-      if (isMobile || !gl) {
+      if (lite || !gl) {
         // light fallback: the grid skews a little with scroll speed
         const grid = wSection.querySelector('.whammy__grid');
         const vel = velocityTracker(8);
@@ -71,7 +71,7 @@ export function initFx() {
         return { dispose() { cs.forEach((c) => c.remove()); stage.classList.remove('is-flat'); } };
       }
       const { createLiveWall } = await import('./posters.js');
-      return (handles.livewall = await createLiveWall(stage, { reducedMotion, mobile: isMobile, compact, pixelRatio: quality.pixelRatio }));
+      return (handles.livewall = await createLiveWall(stage, { reducedMotion, mobile: lite, compact, pixelRatio: quality.pixelRatio }));
     });
   }
 
@@ -84,7 +84,7 @@ export function initFx() {
     lazyEffect(pitBox, async () => {
       await (await loadArt()).fontsReady();
       const { createPit } = await import('./physics.js');
-      pit = handles.pit = createPit(pitBox, { mobile: isMobile, reducedMotion });
+      pit = handles.pit = createPit(pitBox, { mobile: lite, reducedMotion });
       return { dispose() { pit.dispose(); pit = null; } };
     });
     shakeBtn?.addEventListener('click', () => pit?.shake());
@@ -92,7 +92,7 @@ export function initFx() {
 
   // ---------- 4. cursor smoke (desktop, fine pointer, motion allowed) ----------
   const finePointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
-  if (finePointer && !isMobile && !reducedMotion) {
+  if (finePointer && !lite && !reducedMotion) {
     // after the hero has settled, so it never competes with first paint
     const start = () => import('./smoke.js').then(({ createSmoke }) => { handles.smoke = createSmoke(); });
     if ('requestIdleCallback' in window) requestIdleCallback(start, { timeout: 2500 });
