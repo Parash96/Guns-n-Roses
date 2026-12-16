@@ -1,0 +1,5 @@
+/* If JS never runs (or is very slow) the amp power-on cover must still lift. */
+@keyframes amp-failsafe { to { clip-path: inset(0 0 100% 0); visibility: hidden; } }
+html.amp-incoming .amp__wipe { animation: amp-failsafe .3s 2s forwards; }
+html.amp-incoming .amp { animation: amp-failsafe-hide 0s 2.3s forwards; }
+@keyframes amp-failsafe-hide { to { visibility: hidden; } }

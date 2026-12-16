@@ -61,6 +61,7 @@ export default defineConfig({
     entries: ['index.html', 'member.html', 'albums.html', 'timeline.html', 'credits.html'],
   },
   server: {
+    warmup: { clientFiles: ['src/main.js', 'src/member.js', 'src/albums.js', 'src/timeline.js', 'src/credits.js'] },
     watch: { ignored: ['**/.worktrees/**', '**/dist/**', '**/.firstmate/**', '**/.lavish/**'] },
   },
   build: {

@@ -1,11 +1,6 @@
 // Albums page: one pinned room per era, a carousel of 3D album drums (src/three/cylinders.js)
 // that turns with scroll, a warp between eras, and official Spotify players that load only after
 // a click. Without WebGL each room falls back to its CSS vinyl.
-import '@fontsource/anton/400.css';
-import '@fontsource/ibm-plex-mono/400.css';
-import '@fontsource/ibm-plex-mono/500.css';
-import './styles/main.css';
-import './styles/albums.css';
 import { initSmooth, gsap, ScrollTrigger } from './lib/smooth.js';
 import { initSplitFlap } from './lib/splitflap.js';
 import { initSlams } from './lib/slam.js';

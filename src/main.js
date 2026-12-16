@@ -1,11 +1,6 @@
 // Home page: hero (the original five on the smoky stage, each face a link),
 // Origins (ending on the five), member ring, albums teaser, marquee, flyers,
 // Live, tour paper, the pit.
-import '@fontsource/anton/400.css';
-import '@fontsource/ibm-plex-mono/400.css';
-import '@fontsource/ibm-plex-mono/500.css';
-import './styles/main.css';
-import './styles/home.css';
 import { initSmooth, gsap, ScrollTrigger } from './lib/smooth.js';
 import { initSplitFlap } from './lib/splitflap.js';
 import { initSlams } from './lib/slam.js';

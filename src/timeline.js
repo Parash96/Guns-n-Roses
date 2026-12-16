@@ -1,10 +1,5 @@
 // Timeline page: a horizontal line scrubbed by vertical scroll, a split-flap year counter,
 // filter chips and keyboard access. Data in src/data/timeline.js.
-import '@fontsource/anton/400.css';
-import '@fontsource/ibm-plex-mono/400.css';
-import '@fontsource/ibm-plex-mono/500.css';
-import './styles/main.css';
-import './styles/timeline.css';
 import { initSmooth, gsap, ScrollTrigger } from './lib/smooth.js';
 import { initSplitFlap } from './lib/splitflap.js';
 import { initSlams } from './lib/slam.js';

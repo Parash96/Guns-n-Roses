@@ -2,7 +2,6 @@
 // and the cursor smoke. Each one loads lazily near the viewport and is
 // disposed again when it is far away. Phones get lighter versions; reduced
 // motion gets static ones (or none).
-import '../styles/fx.css';
 import { gsap } from '../lib/smooth.js';
 import { reducedMotion, isMobile, quality, webglAvailable, yieldFrame } from '../lib/env.js';
 import { lazyEffect, velocityTracker } from './lazy.js';
