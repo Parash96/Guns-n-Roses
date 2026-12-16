@@ -8,7 +8,7 @@ import { TextGeometry } from 'three/addons/geometries/TextGeometry.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createPost } from './post.js';
 import { rustMaps } from './rust.js';
-import { quality, reducedMotion, lite, tuneRenderer, warmUp, adaptiveResolution, yieldFrame } from '../lib/env.js';
+import { quality, reducedMotion, lite, tuneRenderer, probeGpu, registerScene, sceneTurn, warmUp, adaptiveResolution, yieldFrame } from '../lib/env.js';
 
 const RED = new THREE.Color(0xe01e26);
 
@@ -46,7 +46,8 @@ export async function createStage(container, opts = {}) {
   const photoMode = !!opts.photo;
   const renderer = new THREE.WebGLRenderer({ antialias: !quality.bloom, powerPreference: 'default' });
   tuneRenderer(renderer);
-  renderer.setPixelRatio(quality.pixelRatio);
+  probeGpu(renderer); // first scene: reads the GPU from this context; may switch the tier before anything below is configured
+  renderer.setPixelRatio(quality.heroPixelRatio);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
   renderer.shadowMap.enabled = quality.shadows;
@@ -292,7 +293,7 @@ export async function createStage(container, opts = {}) {
       }`,
   });
   const smokes = [];
-  const smokeCount = lite ? 3 : 6;
+  const smokeCount = quality.smoke;
   for (let i = 0; i < smokeCount; i++) {
     const s = new THREE.Mesh(new THREE.PlaneGeometry(14, 7), smokeMat);
     s.position.set((i - smokeCount / 2) * 2.5, 1.2 + (i % 3) * 0.9, -2 + (i % 2) * 2.6);
@@ -361,6 +362,9 @@ export async function createStage(container, opts = {}) {
   // ---------- loop ----------
   let visible = true;
   new IntersectionObserver(([e]) => { visible = e.isIntersecting; }, { threshold: 0 }).observe(container);
+  registerScene('stage', container);
+  // lite: stop drawing once the hero is more than half scrolled away (the loop stays, so scrolling back resumes at once)
+  const heroGone = () => container.getBoundingClientRect().bottom < container.clientHeight * 0.5;
   const timer = new THREE.Timer();
   const tmp = new THREE.Vector3();
   function frame() {
@@ -399,11 +403,11 @@ export async function createStage(container, opts = {}) {
   }
   await warmUp(renderer, scene, camera); // shaders compile off the main thread before the first frame
   const adapt = adaptiveResolution({
-    max: renderer.getPixelRatio(), min: lite ? 0.75 : 0.85,
+    max: renderer.getPixelRatio(), min: quality.floor,
     apply: (pr) => { renderer.setPixelRatio(pr); post.composer?.setPixelRatio(pr); emberMat.uniforms.uPR.value = pr; resize(); },
     atFloor: () => post.dropBloom(),
   });
-  renderer.setAnimationLoop(() => { if (visible) { frame(); adapt(); } });
+  renderer.setAnimationLoop(() => { if (visible && (!lite || (!heroGone() && sceneTurn('stage')))) { frame(); adapt(); } });
   frame();
 
   const photoReady = photo ? photo.ready.then(() => {
@@ -413,6 +417,5 @@ export async function createStage(container, opts = {}) {
     step();
   }) : Promise.resolve();
 
-  window.__dbgStage = { scene, renderer, post, smokes, embers, spots, quality, frame }; // DEBUG-REMOVE
   return { renderer, setScroll, photoReady };
 }

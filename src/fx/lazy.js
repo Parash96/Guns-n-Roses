@@ -3,15 +3,15 @@
 // an effect does not thrash at the boundary).
 // Desktop keeps an effect once built (each pauses its own loop off screen): rebuilding a
 // WebGL scene on every pass recompiled its shaders mid-scroll, the main source of hitches.
-// Phones still dispose, to keep GPU memory low.
-import { lite } from '../lib/env.js';
+// Phones still dispose (weak desktop GPUs keep too: a rebuild recompiles shaders, a >100 ms task), to keep GPU memory low.
+import { isMobile } from '../lib/env.js';
 
 /**
  * @param {Element} el
  * @param {() => Promise<{dispose: () => void}> | {dispose: () => void}} init
  * @param {{ near?: string, far?: string }} [opts]
  */
-export function lazyEffect(el, init, { near = '60% 0px', far = '180% 0px', keep = !lite } = {}) {
+export function lazyEffect(el, init, { near = '60% 0px', far = '180% 0px', keep = !isMobile } = {}) {
   let inst = null;
   let pending = null;
   let wantAlive = false;

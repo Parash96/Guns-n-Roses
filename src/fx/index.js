@@ -3,7 +3,7 @@
 // disposed again when it is far away. Phones get lighter versions; reduced
 // motion gets static ones (or none).
 import { gsap } from '../lib/smooth.js';
-import { reducedMotion, lite, quality, webglAvailable, yieldFrame } from '../lib/env.js';
+import { reducedMotion, lite, isMobile, quality, tierReady, webglAvailable, yieldFrame } from '../lib/env.js';
 import { lazyEffect, velocityTracker } from './lazy.js';
 const loadArt = () => import('./art.js');
 
@@ -37,7 +37,7 @@ export function initFx() {
     lazyEffect(wSection, async () => {
       const t = await ensureTiles();
       if (reducedMotion) return { dispose() {} };
-      if (lite || !gl) {
+      if (isMobile || !gl) {
         // light fallback: the grid skews a little with scroll speed
         const grid = wSection.querySelector('.whammy__grid');
         const vel = velocityTracker(8);
@@ -91,9 +91,9 @@ export function initFx() {
 
   // ---------- 4. cursor smoke (desktop, fine pointer, motion allowed) ----------
   const finePointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
-  if (finePointer && !lite && !reducedMotion) {
-    // after the hero has settled, so it never competes with first paint
-    const start = () => import('./smoke.js').then(({ createSmoke }) => { handles.smoke = createSmoke(); });
+  if (finePointer && !isMobile && !reducedMotion) {
+    // after the hero has settled, so it never competes with first paint; lite tier (weak GPU) skips it
+    const start = () => tierReady.then(() => { if (!lite) return import('./smoke.js').then(({ createSmoke }) => { handles.smoke = createSmoke(); }); });
     if ('requestIdleCallback' in window) requestIdleCallback(start, { timeout: 2500 });
     else setTimeout(start, 1200);
   }

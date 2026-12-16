@@ -5,7 +5,7 @@
 // it with inertia, and hover lifts and lights it.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { reducedMotion, lite as perfLite, tuneRenderer, warmUp, adaptiveResolution } from '../lib/env.js';
+import { reducedMotion, lite as perfLite, quality, tuneRenderer, probeGpu, registerScene, sceneTurn, warmUp, yieldFrame, adaptiveResolution } from '../lib/env.js';
 
 const TAU = Math.PI * 2;
 const R = 0.8; // drum radius
@@ -415,17 +415,17 @@ const REFLECT_FS = /* glsl */`
 export async function createCylinders(host, opts) {
   const { eras, onPick, onHover } = opts;
   const N = eras.length;
-  const lite = perfLite;
-  const arc = { step: 0.62, rx: 3.0, rz: 3.6, reach: lite ? 1.15 : 2.2, ...(opts.arc || {}) };
-
   await Promise.all([
     document.fonts.load('400 100px Anton'),
     document.fonts.load('500 30px "IBM Plex Mono"'),
   ]).catch(() => {});
 
-  const renderer = new THREE.WebGLRenderer({ antialias: !lite, alpha: true, powerPreference: 'default' });
+  const renderer = new THREE.WebGLRenderer({ antialias: !perfLite, alpha: true, powerPreference: 'default' });
   tuneRenderer(renderer);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, lite ? 1.25 : 1.5));
+  probeGpu(renderer);
+  const lite = perfLite; // after the probe: it may have flipped the tier
+  const arc = { step: 0.62, rx: 3.0, rz: 3.6, reach: lite ? 1.15 : 2.2, ...(opts.arc || {}) };
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, lite ? quality.drawCap : 1.5));
   renderer.setClearColor(0x000000, 0);
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 1.05;
@@ -479,7 +479,9 @@ export async function createCylinders(host, opts) {
   const carousel = new THREE.Group();
   scene.add(carousel);
 
-  const drums = eras.map((era, i) => {
+  const drums = [];
+  for (const [i, era] of eras.entries()) {
+    await yieldFrame(); // one drum (two canvases + textures) per task, so the build never blocks a scroll frame
     const tex = new THREE.CanvasTexture(bodyCanvas(era, i, texScale));
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = Math.min(8, maxAniso);
@@ -516,11 +518,11 @@ export async function createCylinders(host, opts) {
       group.add(reflect);
     }
     carousel.add(group);
-    return {
+    drums.push({
       era, group, spin, body, mat, capMat, tex, capTex, reflect,
       angle: reducedMotion ? 0 : (i * 1.3) % TAU - 0.4, vel: 0, lift: 0, glow: 0,
-    };
-  });
+    });
+  }
 
   // ---------- state ----------
   let disposed = false;
@@ -637,11 +639,13 @@ export async function createCylinders(host, opts) {
   window.addEventListener('pointercancel', onUp);
   target.addEventListener('pointerleave', onLeave);
 
-  const adapt = adaptiveResolution({ max: renderer.getPixelRatio(), min: 1, apply: (pr) => { renderer.setPixelRatio(pr); resize(); } });
+  const adapt = adaptiveResolution({ max: renderer.getPixelRatio(), min: lite ? quality.floor : 1, apply: (pr) => { renderer.setPixelRatio(pr); resize(); } });
   await warmUp(renderer, scene, camera); // shaders compile off the main thread before the first frame
   // ---------- loop ----------
   const io = new IntersectionObserver(([e]) => { state.visible = e.isIntersecting; if (state.visible) wake(); }, { rootMargin: '10% 0px' });
   io.observe(host);
+  const sceneId = 'drums' + (host.id || host.className || '');
+  registerScene(sceneId, host);
   const onVis = () => { if (!document.hidden) wake(); };
   document.addEventListener('visibilitychange', onVis);
 
@@ -658,6 +662,7 @@ export async function createCylinders(host, opts) {
   function frame(now) {
     raf = 0;
     if (disposed || !state.visible || document.hidden) { state.running = false; return; }
+    if (!sceneTurn(sceneId)) { raf = requestAnimationFrame(frame); return; } // lite: another scene has the screen this frame
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     let moving = autoSpin > 0;

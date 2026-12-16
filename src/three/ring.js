@@ -7,7 +7,7 @@ import { gsap } from 'gsap';
 import { loadFigure } from '../figures/loader.js';
 import { mergeStatic } from './merge.js';
 import { createPost } from './post.js';
-import { quality, reducedMotion, lite, tuneRenderer, warmUp, yieldFrame, adaptiveResolution } from '../lib/env.js';
+import { quality, reducedMotion, lite, tuneRenderer, probeGpu, registerScene, sceneTurn, warmUp, yieldFrame, adaptiveResolution } from '../lib/env.js';
 
 const TAU = Math.PI * 2;
 const wrap = (a) => ((a % TAU) + TAU + Math.PI) % TAU - Math.PI; // to [-π, π)
@@ -19,6 +19,7 @@ export async function createRing(container, { members, onFront, onOpen }) {
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'default' });
   tuneRenderer(renderer);
+  probeGpu(renderer);
   renderer.setPixelRatio(quality.pixelRatio);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.shadowMap.enabled = quality.shadows;
@@ -261,6 +262,7 @@ export async function createRing(container, { members, onFront, onOpen }) {
   // ---------- loop ----------
   let visible = true;
   new IntersectionObserver(([e]) => { visible = e.isIntersecting; }, { threshold: 0.01 }).observe(container);
+  registerScene('ring', container);
   const timer = new THREE.Timer();
   goTo(0, { duration: 0 });
   await warmUp(renderer, scene, camera); // shaders compile off the main thread before the first frame
@@ -314,13 +316,12 @@ export async function createRing(container, { members, onFront, onOpen }) {
     post.render();
   }
   const adapt = adaptiveResolution({
-    max: renderer.getPixelRatio(), min: lite ? 0.75 : 0.85,
+    max: renderer.getPixelRatio(), min: quality.floor,
     apply: (pr) => { renderer.setPixelRatio(pr); post.composer?.setPixelRatio(pr); resize(); },
     atFloor: () => post.dropBloom(),
   });
   frame(); // the first frame (bloom passes compile, textures upload) happens in the build, not on arrival
-  renderer.setAnimationLoop(() => { if (visible) { frame(); adapt(); } });
+  renderer.setAnimationLoop(() => { if (visible && sceneTurn('ring')) { frame(); adapt(); } });
 
-  window.__dbgRing = { scene, renderer, post, key }; // DEBUG-REMOVE
   return { goTo, nudge, open, get front() { return state.front; } };
 }

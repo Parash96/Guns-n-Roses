@@ -2,11 +2,12 @@
 import * as THREE from 'three';
 import { gsap } from 'gsap';
 import { loadFigure } from '../figures/loader.js';
-import { quality, reducedMotion, tuneRenderer, warmUp } from '../lib/env.js';
+import { quality, reducedMotion, tuneRenderer, probeGpu, warmUp } from '../lib/env.js';
 
 export async function createFigureScene(container, id) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   tuneRenderer(renderer);
+  probeGpu(renderer);
   renderer.setPixelRatio(quality.pixelRatio);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.shadowMap.enabled = quality.shadows;

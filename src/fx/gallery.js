@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { gsap } from '../lib/smooth.js';
 import { velocityTracker, onScreen } from './lazy.js';
-import { tuneRenderer, adaptiveResolution, warmUp, yieldFrame } from '../lib/env.js';
+import { quality, lite, tuneRenderer, probeGpu, registerScene, sceneTurn, adaptiveResolution, warmUp, yieldFrame } from '../lib/env.js';
 
 const vert = /* glsl */ `
   uniform float uVel;
@@ -58,6 +58,8 @@ const frag = /* glsl */ `
 export async function createWhammyGallery(section, tiles, { pixelRatio = 1.5 } = {}) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'default' });
   tuneRenderer(renderer);
+  probeGpu(renderer);
+  pixelRatio = Math.min(pixelRatio, quality.pixelRatio);
   renderer.setPixelRatio(pixelRatio);
   renderer.setClearColor(0x000000, 0);
   const el = renderer.domElement;
@@ -99,6 +101,7 @@ export async function createWhammyGallery(section, tiles, { pixelRatio = 1.5 } =
   await warmUp(renderer, scene, camera);
 
   const vis = onScreen(section, '10% 0px');
+  registerScene('gallery', section);
   const vel = velocityTracker(9);
   let v = 0;
   let shown = false;
@@ -114,6 +117,7 @@ export async function createWhammyGallery(section, tiles, { pixelRatio = 1.5 } =
   const tick = (_time, deltaMs) => {
     const target = Math.max(-1, Math.min(1, vel() / 2600));
     if (!vis.visible) { setShown(false); v = target; return; }
+    if (!sceneTurn('gallery')) return;
     setShown(true);
     const dt = Math.min(deltaMs / 1000, 0.05);
     t += dt;
@@ -132,7 +136,7 @@ export async function createWhammyGallery(section, tiles, { pixelRatio = 1.5 } =
     renderer.render(scene, camera);
     adapt();
   };
-  const adapt = adaptiveResolution({ max: pixelRatio, min: 1, apply: (pr) => { renderer.setPixelRatio(pr); resize(); } });
+  const adapt = adaptiveResolution({ max: pixelRatio, min: lite ? quality.floor : 1, apply: (pr) => { renderer.setPixelRatio(pr); resize(); } });
   gsap.ticker.add(tick);
 
   return {

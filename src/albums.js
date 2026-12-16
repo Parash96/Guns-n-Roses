@@ -6,7 +6,7 @@ import { initSplitFlap } from './lib/splitflap.js';
 import { initSlams } from './lib/slam.js';
 import { ampArrive, initExitTransitions } from './lib/transition.js';
 import { initNavBackdrop } from './lib/nav.js';
-import { reducedMotion, isMobile, webglAvailable } from './lib/env.js';
+import { reducedMotion, isMobile, lite, webglAvailable } from './lib/env.js';
 import { eras, spotifyUrl, spotifyEmbed, artist } from './data/albums.js';
 import { byId as memberById } from './data/members.js';
 
@@ -185,6 +185,7 @@ if (pinned) {
     tl.fromTo(p, { d: from }, {
       d: to, duration: dur, ease: 'sine.inOut',
       onUpdate: () => {
+        if (lite) return; // weak GPU: the SVG displacement filter re-rasters a full retina layer every frame (30 ms+); the clip + scale + skew stay
         dm.setAttribute('scale', p.d.toFixed(1));
         const peak = Math.max(from, to);
         el.style.filter = p.d > 0.5 && p.d < peak - 0.5 ? `url(#warp-${id})` : '';
