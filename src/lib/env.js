@@ -77,8 +77,12 @@ export function probeGpu(renderer) {
     probed = true;
     try {
       const gl = renderer.getContext();
-      const ext = gl.getExtension('WEBGL_debug_renderer_info');
-      const r = String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER) || '');
+      // gl.RENDERER first (Firefox deprecates the debug extension); Chrome/Safari mask it as "WebKit WebGL", so only then ask the extension
+      let r = String(gl.getParameter(gl.RENDERER) || '');
+      if (!r || /^(webkit webgl|webgl|mozilla|firefox)$/i.test(r.trim())) {
+        const ext = gl.getExtension('WEBGL_debug_renderer_info');
+        if (ext) r = String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) || r);
+      }
       const weak = isWeakGpu(r) || cores <= 4 || mem <= 4;
       if (r !== cached?.r) lsSet('gnr-gpu', JSON.stringify({ r, tier: weak ? 'lite' : 'full' }));
       gpuRenderer = r;
