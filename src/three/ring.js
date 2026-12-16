@@ -255,6 +255,8 @@ export async function createRing(container, { members, onFront, onOpen }) {
   const post = createPost(renderer, scene, camera, { bloom: quality.bloom, strength: 0.3, radius: 0.4, threshold: 0.95 });
   resize();
   window.addEventListener('resize', resize);
+  // the pin spacer takes its new size a moment after `resize` (ScrollTrigger refreshes later): follow the box itself
+  new ResizeObserver(resize).observe(container);
 
   // ---------- loop ----------
   let visible = true;
