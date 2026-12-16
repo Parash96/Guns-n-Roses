@@ -149,6 +149,11 @@ body.wm-hide::before { opacity: 0; }
   .nav__list { flex-wrap: wrap; gap: .35rem .8rem; }
   .nav__list li:nth-child(2) { display: none; } /* "Live": still in the footer's section index */
   .flap { font-size: .68rem; letter-spacing: .08em; }
+  /* two-row nav: stay opaque over both rows so page text doesn't show through */
+  .nav::before {
+    background: linear-gradient(to bottom, rgba(11, 10, 9, .97), rgba(11, 10, 9, .95) 80%, rgba(11, 10, 9, 0));
+    -webkit-mask-image: linear-gradient(to bottom, #000 90%, transparent); mask-image: linear-gradient(to bottom, #000 90%, transparent);
+  }
 }
 
 /* ---------- hero ---------- */
