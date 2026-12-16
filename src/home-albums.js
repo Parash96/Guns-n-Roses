@@ -5,7 +5,7 @@
 import './styles/home-albums.css';
 import { ScrollTrigger } from './lib/smooth.js';
 import { ampLeave } from './lib/transition.js';
-import { reducedMotion, isMobile, webglAvailable } from './lib/env.js';
+import { reducedMotion, isMobile, lite, webglAvailable } from './lib/env.js';
 import { lazyEffect } from './fx/lazy.js';
 import { eras } from './data/albums.js';
 
@@ -98,7 +98,7 @@ export function mountHomeAlbums(el) {
           inst.dispose();
         },
       };
-    }, { near: '60% 0px', far: '180% 0px' });
+    }, { near: '60% 0px', far: '180% 0px', idleStart: () => lite && !isMobile && !reducedMotion });
   }
 
   return {

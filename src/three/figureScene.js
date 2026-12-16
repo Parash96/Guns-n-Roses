@@ -2,10 +2,12 @@
 import * as THREE from 'three';
 import { gsap } from 'gsap';
 import { loadFigure } from '../figures/loader.js';
-import { quality, reducedMotion } from '../lib/env.js';
+import { quality, reducedMotion, tuneRenderer, probeGpu, warmUp } from '../lib/env.js';
 
 export async function createFigureScene(container, id) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  tuneRenderer(renderer);
+  probeGpu(renderer);
   renderer.setPixelRatio(quality.pixelRatio);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.shadowMap.enabled = quality.shadows;
@@ -55,10 +57,10 @@ export async function createFigureScene(container, id) {
     pivot.position.set(1.5, 2.5, -9);
     pivot.rotation.y = -Math.PI * 1.5;
     pivot.scale.setScalar(0.4);
-    gsap.timeline({ delay: 0.35 })
-      .to(pivot.position, { x: 0, y: 0, z: 0, duration: 1.2, ease: 'power3.out' })
-      .to(pivot.rotation, { y: 0, duration: 1.3, ease: 'power3.out' }, 0)
-      .to(pivot.scale, { x: 1, y: 1, z: 1, duration: 1.2, ease: 'back.out(1.4)' }, 0)
+    gsap.timeline({ delay: 0.1 })
+      .to(pivot.position, { x: 0, y: 0, z: 0, duration: 0.6, ease: 'power3.out' })
+      .to(pivot.rotation, { y: 0, duration: 0.65, ease: 'power3.out' }, 0)
+      .to(pivot.scale, { x: 1, y: 1, z: 1, duration: 0.6, ease: 'back.out(1.4)' }, 0)
       .add(() => signatureMove(group, gsap.timeline()), '-=0.2');
   }
 

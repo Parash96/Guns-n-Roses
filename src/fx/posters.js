@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { gsap } from '../lib/smooth.js';
 import { velocityTracker, onScreen } from './lazy.js';
 import { drawPiece, livePieces } from './art.js';
+import { quality, lite, tuneRenderer, probeGpu, registerScene, sceneTurn, isPrimary, adaptiveResolution, warmUp, yieldFrame } from '../lib/env.js';
 
 const vert = /* glsl */ `
   uniform float uTime, uPhase, uAmp, uBend, uAnchor;
@@ -84,7 +85,10 @@ const LAYOUT_TALL = [
 ];
 
 export async function createLiveWall(container, { reducedMotion = false, mobile = false, compact = false, pixelRatio = 1.5 } = {}) {
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'default' });
+  tuneRenderer(renderer);
+  probeGpu(renderer);
+  pixelRatio = Math.min(pixelRatio, quality.pixelRatio);
   renderer.setPixelRatio(pixelRatio);
   renderer.setClearColor(0x000000, 0);
   renderer.domElement.setAttribute('aria-hidden', 'true');
@@ -97,7 +101,10 @@ export async function createLiveWall(container, { reducedMotion = false, mobile 
   const seg = mobile ? 14 : 28;
   const light = new THREE.Vector3(0, 2, 6);
   const specs = compact ? livePieces.filter((p) => p.kind === 'poster') : livePieces;
-  const pieces = specs.map((spec, i) => {
+  // one piece per task (draw its art, upload it), so building the wall never blocks a scroll frame
+  const pieces = [];
+  for (const [i, spec] of specs.entries()) {
+    await yieldFrame();
     const canvas = drawPiece(spec);
     const tex = new THREE.CanvasTexture(canvas);
     tex.colorSpace = THREE.SRGBColorSpace;
@@ -117,8 +124,9 @@ export async function createLiveWall(container, { reducedMotion = false, mobile 
     const pivot = new THREE.Group();
     pivot.add(mesh);
     scene.add(pivot);
-    return { mesh, pivot, mat, geo, tex, roll: 0, base: new THREE.Vector3(), amp: 0.05, kick: 0 };
-  });
+    renderer.initTexture(tex);
+    pieces.push({ mesh, pivot, mat, geo, tex, roll: 0, base: new THREE.Vector3(), amp: 0.05, kick: 0 });
+  }
 
   // ---------- layout ----------
   let W = 1, H = 1;
@@ -143,6 +151,7 @@ export async function createLiveWall(container, { reducedMotion = false, mobile 
     });
   }
   resize();
+  await warmUp(renderer, scene, camera);
   const ro = new ResizeObserver(resize);
   ro.observe(container);
 
@@ -223,10 +232,13 @@ export async function createLiveWall(container, { reducedMotion = false, mobile 
       dispose() { ro2.disconnect(); cleanup(); },
     };
   }
+  const adapt = adaptiveResolution({ max: renderer.getPixelRatio(), min: lite ? quality.floor : 1, apply: (pr) => { renderer.setPixelRatio(pr); resize(); } });
   tick = (_time, deltaMs) => {
-    if (!vis.visible) return;
+    if (!vis.visible || !sceneTurn('livewall')) return;
     frame(Math.min(deltaMs / 1000, 0.05));
+    if (isPrimary('livewall')) adapt();
   };
+  registerScene('livewall', container);
   gsap.ticker.add(tick);
 
   function cleanup() {

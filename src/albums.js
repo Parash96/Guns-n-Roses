@@ -1,17 +1,12 @@
 // Albums page: one pinned room per era, a carousel of 3D album drums (src/three/cylinders.js)
 // that turns with scroll, a warp between eras, and official Spotify players that load only after
 // a click. Without WebGL each room falls back to its CSS vinyl.
-import '@fontsource/anton/400.css';
-import '@fontsource/ibm-plex-mono/400.css';
-import '@fontsource/ibm-plex-mono/500.css';
-import './styles/main.css';
-import './styles/albums.css';
 import { initSmooth, gsap, ScrollTrigger } from './lib/smooth.js';
 import { initSplitFlap } from './lib/splitflap.js';
 import { initSlams } from './lib/slam.js';
 import { ampArrive, initExitTransitions } from './lib/transition.js';
 import { initNavBackdrop } from './lib/nav.js';
-import { reducedMotion, isMobile, webglAvailable } from './lib/env.js';
+import { reducedMotion, isMobile, lite, webglAvailable } from './lib/env.js';
 import { eras, spotifyUrl, spotifyEmbed, artist } from './data/albums.js';
 import { byId as memberById } from './data/members.js';
 
@@ -140,6 +135,10 @@ initExitTransitions();
 initNavBackdrop();
 
 // ---------- scroll story ----------
+// the records spin with scroll: set on each disc (a leaf), not the deck, so a frame restyles four
+// elements instead of the whole deck
+const discs = [...deck.querySelectorAll('.vinyl__disc')];
+const setSpin = (deg) => { const v = `${deg.toFixed(1)}deg`; discs.forEach((d) => d.style.setProperty('--spin', v)); };
 const articles = [...deck.querySelectorAll('.era')];
 const dotBtns = [...dotsEl.querySelectorAll('button')];
 let active = -1;
@@ -186,6 +185,7 @@ if (pinned) {
     tl.fromTo(p, { d: from }, {
       d: to, duration: dur, ease: 'sine.inOut',
       onUpdate: () => {
+        if (lite) { el.style.filter = ''; return; } // weak GPU: the SVG displacement filter re-rasters a full retina layer every frame (30 ms+); the clip + scale + skew stay
         dm.setAttribute('scale', p.d.toFixed(1));
         const peak = Math.max(from, to);
         el.style.filter = p.d > 0.5 && p.d < peak - 0.5 ? `url(#warp-${id})` : '';
@@ -214,7 +214,7 @@ if (pinned) {
       const t = self.progress * total;
       setActive(Math.min(eras.length - 1, Math.floor((t + TR * 0.5) / (HOLD + TR))));
       drums?.setProgress(eraFloat(self.progress));
-      deck.style.setProperty('--spin', `${self.progress * 360 * eras.length * 2.2}deg`);
+      setSpin(self.progress * 360 * eras.length * 2.2);
     },
     onToggle: (self) => dotsEl.classList.toggle('is-on', self.isActive),
   });
@@ -229,7 +229,7 @@ if (pinned) {
   const eraTime = (i) => (i === 0 ? 0 : i * (HOLD + TR) + HOLD * 0.35);
   const eraScroll = (i) => st.start + (eraTime(i) / total) * (st.end - st.start);
   jumpTo = (i, { instant = false } = {}) => {
-    if (lenis) lenis.scrollTo(eraScroll(i), { duration: 1.6, immediate: instant, force: true });
+    if (lenis) lenis.scrollTo(eraScroll(i), { duration: 1.0, immediate: instant, force: true });
     else window.scrollTo(0, eraScroll(i));
   };
   // keyboard: tabbing into an era that is not on screen brings it on screen
@@ -256,7 +256,7 @@ if (pinned) {
     });
   });
   if (!reducedMotion) {
-    ScrollTrigger.create({ start: 0, end: 'max', onUpdate: (s) => deck.style.setProperty('--spin', `${s.progress * 360 * eras.length * 3}deg`) });
+    ScrollTrigger.create({ start: 0, end: 'max', onUpdate: (s) => setSpin(s.progress * 360 * eras.length * 3) });
   }
   dotsEl.hidden = true;
   setActive(0);
@@ -271,6 +271,7 @@ document.addEventListener('click', (ev) => {
 
 // deep link from the timeline: albums.html#era-<id>
 const hashIdx = eras.findIndex((e) => `#era-${e.id}` === location.hash);
+window.addEventListener('orientationchange', () => setTimeout(() => { ScrollTrigger.refresh(); lenis?.resize(); }, 300));
 if (hashIdx >= 0) {
   history.replaceState(null, '', location.pathname);
   const go = () => { ScrollTrigger.refresh(); lenis?.resize(); jumpTo(hashIdx, { instant: true }); };
@@ -322,5 +323,5 @@ if (webglAvailable()) {
 }
 
 if (!reducedMotion) {
-  gsap.from('.al-intro__body > *, .al-index li', { y: 30, opacity: 0, stagger: 0.05, duration: 0.8, delay: 0.3, ease: 'power3.out' });
+  gsap.from('.al-intro__body > *, .al-index li', { y: 30, opacity: 0, stagger: 0.04, duration: 0.55, delay: 0.1, ease: 'power3.out' });
 }

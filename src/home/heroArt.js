@@ -159,7 +159,7 @@ function decorateStems(svg) {
 
 export function initHeroArt(hero) {
   const layer = hero?.querySelector('[data-hero-art]');
-  if (!layer) return { setRect() {}, play() {} };
+  if (!layer) return { setRect() {}, play() {}, done: Promise.resolve() };
   const gunsBox = layer.querySelector('[data-hero-guns]');
   const rosesBox = layer.querySelector('[data-hero-roses]');
   gunsBox.querySelector('.hero-art__idle').innerHTML = GUNS_SVG;
@@ -232,7 +232,7 @@ export function initHeroArt(hero) {
   const roses = [...rosesSvg.querySelectorAll('.ha-rose')];
   const falling = rosesSvg.querySelector('.ha-falling');
 
-  if (reducedMotion) return { setRect(r) { glRect = { ...r }; place(); }, play() {} };
+  if (reducedMotion) return { setRect(r) { glRect = { ...r }; place(); }, play() {}, done: Promise.resolve() };
 
   // ---------- entrance ----------
   const gEnter = gunsBox.querySelector('.hero-art__enter');
@@ -274,7 +274,9 @@ export function initHeroArt(hero) {
     return tl;
   };
 
-  const intro = gsap.timeline({ paused: true, defaults: { ease: 'power3.out' } });
+  let entered;
+  const done = new Promise((r) => { entered = r; });
+  const intro = gsap.timeline({ paused: true, defaults: { ease: 'power3.out' }, onComplete: () => { layer.dataset.done = String(performance.now()); entered(); } }); // entrance end (data-done for tests)
   intro
     // guns: the pair slides in from the left edge, each pistol twirls into the cross
     .to(gEnter, { xPercent: 0, rotation: 0, duration: 1.0, ease: 'back.out(1.1)' }, 0)
@@ -296,6 +298,8 @@ export function initHeroArt(hero) {
       .to(g.querySelectorAll('.ha-petal--outer'), { scale: 1, rotation: 0, duration: 0.8, stagger: 0.05, ease: 'back.out(1.5)' }, tb + 0.3);
   });
   intro.add(idle);
+  // short and crisp: the whole choreography plays in ~1.2 s (it was ~2.8 s)
+  intro.timeScale(intro.duration() / 1.2);
 
   // ---------- idle ----------
   function idle() {
@@ -354,13 +358,14 @@ export function initHeroArt(hero) {
     layer.dataset.start = String(performance.now()); // entrance clock (for tests)
     intro.play(0);
   };
-  // the photo fades in over ~1.4 s once it has loaded (stage.js); start with it,
-  // or after a short wait without WebGL
-  gsap.delayedCall(2.4, play);
+  // starts at once, over the <picture> photo (src/main.js warms WebGL up after the entrance)
+  requestAnimationFrame(play);
 
   return {
     /** The WebGL photo's screen rect (fractions of the hero). */
     setRect(r) { glRect = { ...r }; place(); },
     play,
+    /** resolves when the entrance has finished */
+    done,
   };
 }

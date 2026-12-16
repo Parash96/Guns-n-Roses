@@ -1,10 +1,6 @@
 // Photo credits page: every photo on the site, its author, licence and source,
 // listed from src/data/credits.js (the single source; the club captions on the
 // home page carry their own short credit).
-import '@fontsource/anton/400.css';
-import '@fontsource/ibm-plex-mono/400.css';
-import '@fontsource/ibm-plex-mono/500.css';
-import './styles/main.css';
 import { initSmooth } from './lib/smooth.js';
 import { initSplitFlap } from './lib/splitflap.js';
 import { initSlams } from './lib/slam.js';

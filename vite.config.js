@@ -30,9 +30,30 @@ function modelsManifest() {
   };
 }
 
+/**
+ * Preload the two latin faces every page uses (Anton, IBM Plex Mono 400/500), so the
+ * hero title and the nav never wait for the CSS to be parsed before the fonts start
+ * downloading. Build only (the hashed file names exist only in the bundle).
+ */
+function preloadFonts() {
+  const want = [/^anton-latin-400-normal-.*\.woff2$/, /^ibm-plex-mono-latin-400-normal-.*\.woff2$/, /^ibm-plex-mono-latin-500-normal-.*\.woff2$/];
+  return {
+    name: 'preload-fonts',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html, ctx) {
+        if (!ctx.bundle) return html;
+        const files = Object.keys(ctx.bundle).filter((f) => want.some((re) => re.test(f.split('/').pop())));
+        return files.map((f) => ({ tag: 'link', attrs: { rel: 'preload', as: 'font', type: 'font/woff2', href: `/${f}`, crossorigin: '' }, injectTo: 'head-prepend' }));
+      },
+    },
+  };
+}
+
 export default defineConfig({
   appType: 'mpa',
-  plugins: [modelsManifest()],
+  plugins: [modelsManifest(), preloadFonts()],
   // Dev server only. Pre-bundle every page's dependencies at startup, so opening a
   // page for the first time never triggers "optimized dependencies changed" and a
   // half-loaded, unstyled page. Also skip crewmate worktrees and build output.
@@ -40,6 +61,7 @@ export default defineConfig({
     entries: ['index.html', 'member.html', 'albums.html', 'timeline.html', 'credits.html'],
   },
   server: {
+    warmup: { clientFiles: ['src/main.js', 'src/member.js', 'src/albums.js', 'src/timeline.js', 'src/credits.js'] },
     watch: { ignored: ['**/.worktrees/**', '**/dist/**', '**/.firstmate/**', '**/.lavish/**'] },
   },
   build: {

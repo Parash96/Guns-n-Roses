@@ -37,11 +37,12 @@ const SanitizeShader = {
 
 export function createPost(renderer, scene, camera, { bloom = true, strength = 0.9, radius = 0.6, threshold = 0.6 } = {}) {
   if (!bloom) {
-    return { render: () => renderer.render(scene, camera), setSize() {}, tick() {} };
+    return { render: () => renderer.render(scene, camera), setSize() {}, tick() {}, dropBloom() {} };
   }
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
-  composer.addPass(new ShaderPass(SanitizeShader));
+  const sanitize = new ShaderPass(SanitizeShader);
+  composer.addPass(sanitize);
   const size = renderer.getSize(new THREE.Vector2());
   const bloomPass = new UnrealBloomPass(size, strength, radius, threshold);
   composer.addPass(bloomPass);
@@ -53,5 +54,7 @@ export function createPost(renderer, scene, camera, { bloom = true, strength = 0
     render: () => composer.render(),
     setSize: (w, h) => composer.setSize(w, h),
     tick: (t) => { grain.uniforms.uTime.value = t; },
+    /** weak GPUs: drop the bloom (and its NaN guard), keep the grade, grain and vignette */
+    dropBloom() { composer.removePass(bloomPass); composer.removePass(sanitize); },
   };
 }

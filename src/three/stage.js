@@ -8,23 +8,57 @@ import { TextGeometry } from 'three/addons/geometries/TextGeometry.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createPost } from './post.js';
 import { rustMaps } from './rust.js';
-import { quality, reducedMotion, isMobile } from '../lib/env.js';
+import { quality, reducedMotion, lite, tuneRenderer, probeGpu, registerScene, sceneTurn, isPrimary, sceneRatio, warmUp, adaptiveResolution, yieldFrame } from '../lib/env.js';
 
 const RED = new THREE.Color(0xe01e26);
+
+// tileable fbm (5 octaves of value noise, lattice period FBM_PERIOD) baked into a texture
+const FBM_PERIOD = 8;
+function fbmTexture(size = 256) {
+  const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
+  const data = new Uint8Array(size * size * 4);
+  for (let j = 0; j < size; j++) {
+    for (let i = 0; i < size; i++) {
+      let v = 0, a = 0.5;
+      for (let o = 0; o < 5; o++) {
+        const per = FBM_PERIOD << o;
+        const x = (i / size) * per, y = (j / size) * per;
+        const xi = Math.floor(x), yi = Math.floor(y);
+        let fx = x - xi, fy = y - yi;
+        fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
+        const h = (dx, dy) => hash((xi + dx) % per + o * 57, (yi + dy) % per + o * 113);
+        v += a * ((h(0, 0) * (1 - fx) + h(1, 0) * fx) * (1 - fy) + (h(0, 1) * (1 - fx) + h(1, 1) * fx) * fy);
+        a *= 0.5;
+      }
+      const k = (j * size + i) * 4;
+      data[k] = data[k + 1] = data[k + 2] = Math.round(v * 255); data[k + 3] = 255;
+    }
+  }
+  const tex = new THREE.DataTexture(data, size, size);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.magFilter = tex.minFilter = THREE.LinearFilter;
+  tex.needsUpdate = true;
+  return tex;
+}
 const WARM = new THREE.Color(0xffd2a0);
 
 export async function createStage(container, opts = {}) {
   const photoMode = !!opts.photo;
-  const renderer = new THREE.WebGLRenderer({ antialias: !quality.bloom, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(quality.pixelRatio);
+  const renderer = new THREE.WebGLRenderer({ antialias: !quality.bloom, powerPreference: 'default' });
+  tuneRenderer(renderer);
+  probeGpu(renderer); // first scene: reads the GPU from this context; may switch the tier before anything below is configured
+  renderer.setPixelRatio(quality.heroPixelRatio);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
   renderer.shadowMap.enabled = quality.shadows;
   renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.autoUpdate = false;
+  let shadowTick = false;
   renderer.setClearColor(0x050404, 1);
   renderer.domElement.setAttribute('aria-hidden', 'true');
   container.appendChild(renderer.domElement);
 
+  await yieldFrame(); // the build runs in short tasks, so the page stays responsive while it warms up
   const scene = new THREE.Scene();
   scene.fog = new THREE.FogExp2(0x0b0706, 0.055);
   const pmrem = new THREE.PMREMGenerator(renderer);
@@ -103,6 +137,7 @@ export async function createStage(container, opts = {}) {
     }
   }
 
+  await yieldFrame();
   // ---------- title ----------
   const font = await new FontLoader().loadAsync(`${import.meta.env.BASE_URL}fonts/anton.typeface.json`);
   const { map, roughnessMap } = rustMaps();
@@ -134,6 +169,7 @@ export async function createStage(container, opts = {}) {
     else title.position.set(0, narrow ? 2.6 : 3.2, -1.2);
   }
 
+  await yieldFrame();
   // ---------- lights ----------
   scene.add(new THREE.HemisphereLight(0x2a1c18, 0x050303, 0.6));
   if (photoMode) {
@@ -148,7 +184,7 @@ export async function createStage(container, opts = {}) {
 
   const coneMat = (color) => new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
-    uniforms: { uColor: { value: color }, uTime: { value: 0 }, uIntensity: { value: (isMobile ? 0.5 : 0.38) * (photoMode ? 0.7 : 1) } },
+    uniforms: { uColor: { value: color }, uTime: { value: 0 }, uIntensity: { value: (lite ? 0.5 : 0.38) * (photoMode ? 0.7 : 1) } },
     vertexShader: /* glsl */`
       varying float vH; varying vec3 vN; varying vec3 vView;
       void main(){
@@ -195,6 +231,7 @@ export async function createStage(container, opts = {}) {
     spots.push({ ...d, light, cone, len });
   }
 
+  await yieldFrame();
   // ---------- embers ----------
   const N = quality.embers;
   const eg = new THREE.BufferGeometry();
@@ -237,16 +274,16 @@ export async function createStage(container, opts = {}) {
   scene.add(embers);
 
   // ---------- smoke (soft noise sprites) ----------
+  // The fbm is baked once into a tileable texture (value noise, the same 5 octaves) and
+  // looked up twice per pixel, instead of 10 procedural noise calls per pixel on each of
+  // six overlapping planes: same smoke, a fraction of the GPU time.
   const smokeMat = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false,
-    uniforms: { uTime: { value: 0 }, uOpacity: { value: 0.22 } },
+    uniforms: { uTime: { value: 0 }, uOpacity: { value: 0.22 }, uNoise: { value: fbmTexture() } },
     vertexShader: /* glsl */`varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
     fragmentShader: /* glsl */`
-      uniform float uTime; uniform float uOpacity; varying vec2 vUv;
-      float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
-      float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
-        return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y); }
-      float fbm(vec2 p){ float v = 0.0, a = 0.5; for(int i=0;i<5;i++){ v += a*noise(p); p *= 2.03; a *= 0.5; } return v; }
+      uniform float uTime; uniform float uOpacity; uniform sampler2D uNoise; varying vec2 vUv;
+      float fbm(vec2 p){ return texture2D(uNoise, p * ${(1 / FBM_PERIOD).toFixed(4)}).r; }
       void main(){
         vec2 p = vUv * 3.0;
         float n = fbm(p + vec2(uTime * 0.03, -uTime * 0.02) + fbm(p + uTime * 0.05));
@@ -256,7 +293,7 @@ export async function createStage(container, opts = {}) {
       }`,
   });
   const smokes = [];
-  const smokeCount = isMobile ? 3 : 6;
+  const smokeCount = quality.smoke;
   for (let i = 0; i < smokeCount; i++) {
     const s = new THREE.Mesh(new THREE.PlaneGeometry(14, 7), smokeMat);
     s.position.set((i - smokeCount / 2) * 2.5, 1.2 + (i % 3) * 0.9, -2 + (i % 2) * 2.6);
@@ -266,15 +303,17 @@ export async function createStage(container, opts = {}) {
     scene.add(s);
   }
 
+  await yieldFrame();
   // ---------- the photo of the five ----------
   let photo = null;
   if (opts.photo) {
     const { createBandPhoto } = await import('../home/heroPhoto.js');
-    photo = createBandPhoto({ src: opts.photo, reducedMotion, mobile: isMobile });
+    photo = createBandPhoto({ src: opts.photo, reducedMotion, mobile: lite });
     camera.add(photo.mesh);
     scene.add(camera);
   }
 
+  await yieldFrame();
   const post = createPost(renderer, scene, camera, { bloom: quality.bloom, strength: 0.6, radius: 0.5, threshold: 0.72 });
 
   // ---------- sizing ----------
@@ -290,6 +329,24 @@ export async function createStage(container, opts = {}) {
     camera.fov = isNarrow ? 52 : camera.aspect < 1.4 ? 46 : 38;
     camera.updateProjectionMatrix();
     if (photo) { photo.fit(camera); opts.onPhotoRect?.(photo.rect); }
+    opts.onTitleRect?.(titleRect());
+  }
+  // the chrome title's screen box at the rest pose (fractions of the stage), so the
+  // instant DOM title (shown while WebGL warms up) can sit exactly where it will be
+  function titleRect() {
+    const cam = camera.clone();
+    cam.position.copy(camBase);
+    cam.lookAt(lookAt);
+    cam.updateMatrixWorld();
+    title.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(title);
+    let x0 = 1, x1 = 0, y0 = 1, y1 = 0;
+    for (let i = 0; i < 4; i++) { // the front face
+      const v = new THREE.Vector3(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, box.max.z).project(cam);
+      const x = (v.x + 1) / 2, y = (1 - v.y) / 2;
+      x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+    }
+    return { left: x0, top: y0, width: x1 - x0, height: y1 - y0, lines: narrow ? 2 : 1 };
   }
   resize();
   window.addEventListener('resize', resize);
@@ -305,6 +362,9 @@ export async function createStage(container, opts = {}) {
   // ---------- loop ----------
   let visible = true;
   new IntersectionObserver(([e]) => { visible = e.isIntersecting; }, { threshold: 0 }).observe(container);
+  registerScene('stage', container);
+  // lite: stop drawing once the hero is more than half scrolled away (the loop stays, so scrolling back resumes at once)
+  const heroGone = () => sceneRatio('stage') < 0.5;
   const timer = new THREE.Timer();
   const tmp = new THREE.Vector3();
   function frame() {
@@ -336,10 +396,18 @@ export async function createStage(container, opts = {}) {
     title.rotation.x = -scrollP * 0.35 + (reducedMotion ? 0 : Math.sin(t * 0.4) * 0.02);
     title.rotation.y = pointer.x * 0.08;
     if (photo) photo.update(t, pointer, scrollP);
+    // the shadow map refreshes every other frame: half the shadow passes, no visible lag at 60 fps
+    if (renderer.shadowMap.enabled) renderer.shadowMap.needsUpdate = (shadowTick = !shadowTick);
     post.tick(t);
     post.render();
   }
-  renderer.setAnimationLoop(() => { if (visible) frame(); });
+  await warmUp(renderer, scene, camera); // shaders compile off the main thread before the first frame
+  const adapt = adaptiveResolution({
+    max: renderer.getPixelRatio(), min: quality.floor,
+    apply: (pr) => { renderer.setPixelRatio(pr); post.composer?.setPixelRatio(pr); emberMat.uniforms.uPR.value = pr; resize(); },
+    atFloor: () => post.dropBloom(),
+  });
+  renderer.setAnimationLoop(() => { if (visible && (!lite || (!heroGone() && sceneTurn('stage')))) { frame(); if (isPrimary('stage')) adapt(); } });
   frame();
 
   const photoReady = photo ? photo.ready.then(() => {

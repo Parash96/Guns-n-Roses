@@ -43,7 +43,7 @@ export function ampArrive() {
       .set(glow, { opacity: 0.6, scaleX: 1, scaleY: 0.5 })
       .to(glow, { opacity: 0.15, duration: 0.06 })
       .to(glow, { opacity: 0.8, duration: 0.05 })
-      .to(wipe, { clipPath: 'inset(100% 0 0% 0)', duration: 0.7, ease: 'power3.inOut' })
+      .to(wipe, { clipPath: 'inset(100% 0 0% 0)', duration: 0.5, ease: 'power3.inOut' })
       .to(glow, { opacity: 0, duration: 0.5 }, '-=0.5');
   });
 }

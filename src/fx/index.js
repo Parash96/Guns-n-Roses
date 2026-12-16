@@ -2,9 +2,8 @@
 // and the cursor smoke. Each one loads lazily near the viewport and is
 // disposed again when it is far away. Phones get lighter versions; reduced
 // motion gets static ones (or none).
-import '../styles/fx.css';
 import { gsap } from '../lib/smooth.js';
-import { reducedMotion, isMobile, quality, webglAvailable } from '../lib/env.js';
+import { reducedMotion, lite, isMobile, quality, tierReady, webglAvailable, yieldFrame } from '../lib/env.js';
 import { lazyEffect, velocityTracker } from './lazy.js';
 const loadArt = () => import('./art.js');
 
@@ -18,16 +17,21 @@ export function initFx() {
   if (wSection) {
     const slots = [...wSection.querySelectorAll('[data-tile]')];
     let tiles = null;
-    const ensureTiles = async () => {
-      if (tiles) return tiles;
+    let drawing = null;
+    const ensureTiles = () => (tiles ? Promise.resolve(tiles) : (drawing ||= drawTiles()));
+    const drawTiles = async () => {
       const { fontsReady, galleryTiles, drawTile } = await loadArt();
       await fontsReady();
-      tiles = slots.map((slot, i) => {
-        const c = drawTile(galleryTiles[i % galleryTiles.length], isMobile ? 420 : 600, isMobile ? 560 : 800);
+      // one tile per task, so drawing the art never blocks a scroll frame
+      const out = [];
+      for (const [i, slot] of slots.entries()) {
+        await yieldFrame();
+        const c = drawTile(galleryTiles[i % galleryTiles.length], lite ? 420 : 600, lite ? 560 : 800);
         c.setAttribute('aria-hidden', 'true');
         slot.appendChild(c);
-        return c;
-      });
+        out.push(c);
+      }
+      tiles = out;
       return tiles;
     };
     lazyEffect(wSection, async () => {
@@ -37,15 +41,17 @@ export function initFx() {
         // light fallback: the grid skews a little with scroll speed
         const grid = wSection.querySelector('.whammy__grid');
         const vel = velocityTracker(8);
+        let last = '';
         const tick = () => {
           const v = Math.max(-1, Math.min(1, vel() / 2500));
-          grid.style.setProperty('--skew', `${(-v * 5).toFixed(2)}deg`);
+          const k = `${(-v * 5).toFixed(2)}deg`;
+          if (k !== last) { last = k; grid.style.setProperty('--skew', k); } // no restyle while still
         };
         gsap.ticker.add(tick);
         return { dispose() { gsap.ticker.remove(tick); grid.style.removeProperty('--skew'); } };
       }
       const { createWhammyGallery } = await import('./gallery.js');
-      return (handles.gallery = createWhammyGallery(wSection, t, { pixelRatio: quality.pixelRatio }));
+      return (handles.gallery = await createWhammyGallery(wSection, t, { pixelRatio: quality.pixelRatio }));
     }, { near: '80% 0px', far: '200% 0px' });
   }
 
@@ -64,7 +70,7 @@ export function initFx() {
         return { dispose() { cs.forEach((c) => c.remove()); stage.classList.remove('is-flat'); } };
       }
       const { createLiveWall } = await import('./posters.js');
-      return (handles.livewall = await createLiveWall(stage, { reducedMotion, mobile: isMobile, compact, pixelRatio: quality.pixelRatio }));
+      return (handles.livewall = await createLiveWall(stage, { reducedMotion, mobile: lite, compact, pixelRatio: quality.pixelRatio }));
     });
   }
 
@@ -77,7 +83,7 @@ export function initFx() {
     lazyEffect(pitBox, async () => {
       await (await loadArt()).fontsReady();
       const { createPit } = await import('./physics.js');
-      pit = handles.pit = createPit(pitBox, { mobile: isMobile, reducedMotion });
+      pit = handles.pit = createPit(pitBox, { mobile: lite, reducedMotion });
       return { dispose() { pit.dispose(); pit = null; } };
     });
     shakeBtn?.addEventListener('click', () => pit?.shake());
@@ -86,8 +92,8 @@ export function initFx() {
   // ---------- 4. cursor smoke (desktop, fine pointer, motion allowed) ----------
   const finePointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
   if (finePointer && !isMobile && !reducedMotion) {
-    // after the hero has settled, so it never competes with first paint
-    const start = () => import('./smoke.js').then(({ createSmoke }) => { handles.smoke = createSmoke(); });
+    // after the hero has settled, so it never competes with first paint; lite tier (weak GPU) skips it
+    const start = () => tierReady.then(() => { if (!lite) return import('./smoke.js').then(({ createSmoke }) => { handles.smoke = createSmoke(); }); });
     if ('requestIdleCallback' in window) requestIdleCallback(start, { timeout: 2500 });
     else setTimeout(start, 1200);
   }

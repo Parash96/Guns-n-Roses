@@ -5,8 +5,9 @@
 import * as THREE from 'three';
 import { gsap } from 'gsap';
 import { loadFigure } from '../figures/loader.js';
+import { mergeStatic } from './merge.js';
 import { createPost } from './post.js';
-import { quality, reducedMotion, isMobile } from '../lib/env.js';
+import { quality, reducedMotion, lite, tuneRenderer, probeGpu, registerScene, sceneTurn, isPrimary, warmUp, yieldFrame, adaptiveResolution } from '../lib/env.js';
 
 const TAU = Math.PI * 2;
 const wrap = (a) => ((a % TAU) + TAU + Math.PI) % TAU - Math.PI; // to [-π, π)
@@ -16,11 +17,15 @@ export async function createRing(container, { members, onFront, onOpen }) {
   const step = TAU / N;
   const R = 3.5;
 
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'default' });
+  tuneRenderer(renderer);
+  probeGpu(renderer);
   renderer.setPixelRatio(quality.pixelRatio);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.shadowMap.enabled = quality.shadows;
   renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.autoUpdate = false;
+  let shadowTick = false;
   renderer.setClearColor(0x070606, 1);
   renderer.domElement.setAttribute('aria-hidden', 'true');
   container.prepend(renderer.domElement);
@@ -74,7 +79,10 @@ export async function createRing(container, { members, onFront, onOpen }) {
   // ---------- figures ----------
   const ring = new THREE.Group();
   scene.add(ring);
-  const loaded = await Promise.all(members.map((m) => loadFigure(m.id)));
+  // one figure at a time with a yield between, so building nine sculpted figures never
+  // freezes the page (it was one ~2 s task)
+  const loaded = [];
+  for (const m of members) { const f = await loadFigure(m.id); mergeStatic(f.group); loaded.push(f); await yieldFrame(); }
   const slots = loaded.map(({ group, signatureMove }, i) => {
     const holder = new THREE.Group();
     const theta = i * step;
@@ -248,12 +256,16 @@ export async function createRing(container, { members, onFront, onOpen }) {
   const post = createPost(renderer, scene, camera, { bloom: quality.bloom, strength: 0.3, radius: 0.4, threshold: 0.95 });
   resize();
   window.addEventListener('resize', resize);
+  // the pin spacer takes its new size a moment after `resize` (ScrollTrigger refreshes later): follow the box itself
+  new ResizeObserver(resize).observe(container);
 
   // ---------- loop ----------
   let visible = true;
   new IntersectionObserver(([e]) => { visible = e.isIntersecting; }, { threshold: 0.01 }).observe(container);
+  registerScene('ring', container);
   const timer = new THREE.Timer();
   goTo(0, { duration: 0 });
+  await warmUp(renderer, scene, camera); // shaders compile off the main thread before the first frame
 
   function frame() {
     timer.update();
@@ -298,10 +310,18 @@ export async function createRing(container, { members, onFront, onOpen }) {
     }
     camera.position.lerp(camHome, 0.08);
     camera.lookAt(look);
+    // the shadow map refreshes every other frame: half the shadow passes, no visible lag at 60 fps
+    if (renderer.shadowMap.enabled) renderer.shadowMap.needsUpdate = (shadowTick = !shadowTick);
     post.tick(t);
     post.render();
   }
-  renderer.setAnimationLoop(() => { if (visible) frame(); });
+  const adapt = adaptiveResolution({
+    max: renderer.getPixelRatio(), min: quality.floor,
+    apply: (pr) => { renderer.setPixelRatio(pr); post.composer?.setPixelRatio(pr); resize(); },
+    atFloor: () => post.dropBloom(),
+  });
+  frame(); // the first frame (bloom passes compile, textures upload) happens in the build, not on arrival
+  renderer.setAnimationLoop(() => { if (visible && sceneTurn('ring')) { frame(); if (isPrimary('ring')) adapt(); } });
 
   return { goTo, nudge, open, get front() { return state.front; } };
 }

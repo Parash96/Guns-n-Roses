@@ -67,7 +67,7 @@ export function splitWords(el) {
 }
 
 /** Scramble an element's text into place (random glyphs settle left to right). */
-export function scramble(el, { duration = 0.9, delay = 0 } = {}) {
+export function scramble(el, { duration = 0.6, delay = 0 } = {}) {
   const final = el.dataset.final ?? (el.dataset.final = el.textContent);
   const state = { p: 0 };
   return gsap.to(state, {
@@ -89,7 +89,7 @@ export function scramble(el, { duration = 0.9, delay = 0 } = {}) {
 }
 
 /** Lines (child spans) slam up into place, with a small shove at the end. */
-export function slamLines(el, { trigger = el, start = 'top 80%', stagger = 0.12 } = {}) {
+export function slamLines(el, { trigger = el, start = 'top 88%', stagger = 0.05 } = {}) {
   const lines = [...el.children].map((span) => {
     const i = document.createElement('i');
     i.innerHTML = span.innerHTML;
@@ -117,11 +117,11 @@ export function scrubWords(el, { start = 'top 85%', end = 'bottom 45%' } = {}) {
 }
 
 /** Letters drop and land one by one (for single big words). */
-export function dropChars(el, { trigger = el, start = 'top 80%' } = {}) {
+export function dropChars(el, { trigger = el, start = 'top 88%' } = {}) {
   const chars = splitChars(el);
   gsap.set(chars, { yPercent: -120, opacity: 0, rotate: () => gsap.utils.random(-14, 14) });
   const tl = gsap.timeline({ paused: true }).to(chars, {
-    yPercent: 0, opacity: 1, rotate: 0, duration: 0.7, ease: 'bounce.out', stagger: 0.06,
+    yPercent: 0, opacity: 1, rotate: 0, duration: 0.55, ease: 'bounce.out', stagger: 0.04,
   });
   if (trigger) ScrollTrigger.create({ trigger, start, once: true, onEnter: () => tl.play() });
   return { tl, chars };

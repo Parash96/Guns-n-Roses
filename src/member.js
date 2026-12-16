@@ -1,8 +1,4 @@
 // Member page template: member.html?id=<id>. Data from src/data/members.js.
-import '@fontsource/anton/400.css';
-import '@fontsource/ibm-plex-mono/400.css';
-import '@fontsource/ibm-plex-mono/500.css';
-import './styles/main.css';
 import { initSmooth, gsap, ScrollTrigger } from './lib/smooth.js';
 import { initSplitFlap } from './lib/splitflap.js';
 import { ampArrive, initExitTransitions } from './lib/transition.js';
@@ -52,9 +48,9 @@ initNavBackdrop();
 
 if (!reducedMotion) {
   story.querySelectorAll('.story__ch').forEach((ch) => {
-    gsap.from(ch.children, { y: 50, opacity: 0, stagger: 0.08, duration: 0.8, ease: 'power3.out', scrollTrigger: { trigger: ch, start: 'top 75%' } });
+    gsap.from(ch.children, { y: 50, opacity: 0, stagger: 0.05, duration: 0.55, ease: 'power3.out', scrollTrigger: { trigger: ch, start: 'top 88%' } });
   });
-  gsap.from('.member__id > *', { y: 30, opacity: 0, stagger: 0.08, duration: 0.8, delay: 0.6, ease: 'power3.out' });
+  gsap.from('.member__id > *', { y: 30, opacity: 0, stagger: 0.05, duration: 0.55, delay: 0.15, ease: 'power3.out' });
 }
 
 if (webglAvailable()) {

@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { gsap } from '../lib/smooth.js';
 import { velocityTracker, onScreen } from './lazy.js';
+import { quality, lite, tuneRenderer, probeGpu, registerScene, sceneTurn, isPrimary, adaptiveResolution, warmUp, yieldFrame } from '../lib/env.js';
 
 const vert = /* glsl */ `
   uniform float uVel;
@@ -54,8 +55,11 @@ const frag = /* glsl */ `
  * @param {HTMLElement} section  the gallery section (used for visibility)
  * @param {HTMLCanvasElement[]} tiles  the DOM art canvases, already drawn
  */
-export function createWhammyGallery(section, tiles, { pixelRatio = 1.5 } = {}) {
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+export async function createWhammyGallery(section, tiles, { pixelRatio = 1.5 } = {}) {
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'default' });
+  tuneRenderer(renderer);
+  probeGpu(renderer);
+  pixelRatio = Math.min(pixelRatio, quality.pixelRatio);
   renderer.setPixelRatio(pixelRatio);
   renderer.setClearColor(0x000000, 0);
   const el = renderer.domElement;
@@ -68,7 +72,10 @@ export function createWhammyGallery(section, tiles, { pixelRatio = 1.5 } = {}) {
   const geo = new THREE.PlaneGeometry(1, 1, 24, 32);
   const shared = { uVel: { value: 0 }, uTime: { value: 0 } };
 
-  const planes = tiles.map((canvas, i) => {
+  // textures upload one per task here, not all in the first visible frame
+  const planes = [];
+  for (const [i, canvas] of tiles.entries()) {
+    await yieldFrame();
     const tex = new THREE.CanvasTexture(canvas);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = 4;
@@ -78,8 +85,9 @@ export function createWhammyGallery(section, tiles, { pixelRatio = 1.5 } = {}) {
     });
     const mesh = new THREE.Mesh(geo, mat);
     scene.add(mesh);
-    return { canvas, mesh, tex, mat };
-  });
+    renderer.initTexture(tex);
+    planes.push({ canvas, mesh, tex, mat });
+  }
 
   let W = 0, H = 0;
   function resize() {
@@ -90,8 +98,10 @@ export function createWhammyGallery(section, tiles, { pixelRatio = 1.5 } = {}) {
   }
   resize();
   window.addEventListener('resize', resize);
+  await warmUp(renderer, scene, camera);
 
   const vis = onScreen(section, '10% 0px');
+  registerScene('gallery', section);
   const vel = velocityTracker(9);
   let v = 0;
   let shown = false;
@@ -107,6 +117,7 @@ export function createWhammyGallery(section, tiles, { pixelRatio = 1.5 } = {}) {
   const tick = (_time, deltaMs) => {
     const target = Math.max(-1, Math.min(1, vel() / 2600));
     if (!vis.visible) { setShown(false); v = target; return; }
+    if (!sceneTurn('gallery')) return;
     setShown(true);
     const dt = Math.min(deltaMs / 1000, 0.05);
     t += dt;
@@ -123,7 +134,9 @@ export function createWhammyGallery(section, tiles, { pixelRatio = 1.5 } = {}) {
       p.mesh.scale.set(r.width, r.height, 1);
     }
     renderer.render(scene, camera);
+    if (isPrimary('gallery')) adapt();
   };
+  const adapt = adaptiveResolution({ max: pixelRatio, min: lite ? quality.floor : 1, apply: (pr) => { renderer.setPixelRatio(pr); resize(); } });
   gsap.ticker.add(tick);
 
   return {

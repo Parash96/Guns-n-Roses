@@ -25,7 +25,7 @@ export function initOrigins(root) {
   const title = root.querySelector('[data-o-slam]');
   const year = title.querySelector('.origins__year');
   const { tl } = slamLines(title, { start: 'top 80%' });
-  tl.add(() => scramble(year, { duration: 0.9 }), 0.05);
+  tl.add(() => scramble(year, { duration: 0.6 }), 0.05);
 
   root.querySelectorAll('[data-scrub]').forEach((p) => scrubWords(p, { start: 'top 88%', end: isMobile ? 'bottom 55%' : 'bottom 50%' }));
 
@@ -37,8 +37,8 @@ export function initOrigins(root) {
       trigger: root.querySelector('.five__list'), start: 'top 82%', once: true,
       onEnter: () => {
         // clear the clip once in, so the hover lift and focus ring are not cut off
-        gsap.to(cards, { clipPath: 'inset(0% 0% 0% 0%)', duration: 1.1, ease: 'power4.inOut', stagger: 0.11, clearProps: 'clipPath' });
-        cards.forEach((c, i) => scramble(c.querySelector('[data-scramble]'), { delay: 0.35 + i * 0.11, duration: 0.8 }));
+        gsap.to(cards, { clipPath: 'inset(0% 0% 0% 0%)', duration: 0.6, ease: 'power4.inOut', stagger: 0.05, clearProps: 'clipPath' });
+        cards.forEach((c, i) => scramble(c.querySelector('[data-scramble]'), { delay: 0.2 + i * 0.05, duration: 0.55 }));
       },
     });
     cards.forEach((c, i) => {
@@ -76,8 +76,8 @@ export function initOrigins(root) {
     const rest = club.querySelectorAll('.club__where, .club__what, .club__credit');
     gsap.set(rest, { opacity: 0, y: 12 });
     ScrollTrigger.create({
-      trigger: club, start: 'top 65%', once: true,
-      onEnter: () => { scramble(name, { duration: 0.8 }); gsap.to(rest, { opacity: 1, y: 0, duration: 0.6, stagger: 0.08, delay: 0.2, ease: 'power3.out' }); },
+      trigger: club, start: 'top 85%', once: true,
+      onEnter: () => { scramble(name, { duration: 0.55 }); gsap.to(rest, { opacity: 1, y: 0, duration: 0.5, stagger: 0.04, delay: 0.1, ease: 'power3.out' }); },
     });
   });
 
@@ -89,8 +89,8 @@ export function initOrigins(root) {
     ScrollTrigger.create({
       trigger: facts, start: 'top 88%', once: true,
       onEnter: () => {
-        gsap.to(items, { opacity: 1, y: 0, duration: 0.7, stagger: 0.1, ease: 'power3.out' });
-        facts.querySelectorAll('[data-scramble]').forEach((b, i) => scramble(b, { delay: 0.15 + i * 0.12, duration: 0.9 }));
+        gsap.to(items, { opacity: 1, y: 0, duration: 0.5, stagger: 0.05, ease: 'power3.out' });
+        facts.querySelectorAll('[data-scramble]').forEach((b, i) => scramble(b, { delay: 0.1 + i * 0.05, duration: 0.6 }));
       },
     });
   }
