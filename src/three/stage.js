@@ -8,7 +8,7 @@ import { TextGeometry } from 'three/addons/geometries/TextGeometry.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createPost } from './post.js';
 import { rustMaps } from './rust.js';
-import { quality, reducedMotion, lite, tuneRenderer, probeGpu, registerScene, sceneTurn, warmUp, adaptiveResolution, yieldFrame } from '../lib/env.js';
+import { quality, reducedMotion, lite, tuneRenderer, probeGpu, registerScene, sceneTurn, isPrimary, sceneRatio, warmUp, adaptiveResolution, yieldFrame } from '../lib/env.js';
 
 const RED = new THREE.Color(0xe01e26);
 
@@ -364,7 +364,7 @@ export async function createStage(container, opts = {}) {
   new IntersectionObserver(([e]) => { visible = e.isIntersecting; }, { threshold: 0 }).observe(container);
   registerScene('stage', container);
   // lite: stop drawing once the hero is more than half scrolled away (the loop stays, so scrolling back resumes at once)
-  const heroGone = () => container.getBoundingClientRect().bottom < container.clientHeight * 0.5;
+  const heroGone = () => sceneRatio('stage') < 0.5;
   const timer = new THREE.Timer();
   const tmp = new THREE.Vector3();
   function frame() {
@@ -407,7 +407,7 @@ export async function createStage(container, opts = {}) {
     apply: (pr) => { renderer.setPixelRatio(pr); post.composer?.setPixelRatio(pr); emberMat.uniforms.uPR.value = pr; resize(); },
     atFloor: () => post.dropBloom(),
   });
-  renderer.setAnimationLoop(() => { if (visible && (!lite || (!heroGone() && sceneTurn('stage')))) { frame(); adapt(); } });
+  renderer.setAnimationLoop(() => { if (visible && (!lite || (!heroGone() && sceneTurn('stage')))) { frame(); if (isPrimary('stage')) adapt(); } });
   frame();
 
   const photoReady = photo ? photo.ready.then(() => {

@@ -7,7 +7,7 @@ import { gsap } from 'gsap';
 import { loadFigure } from '../figures/loader.js';
 import { mergeStatic } from './merge.js';
 import { createPost } from './post.js';
-import { quality, reducedMotion, lite, tuneRenderer, probeGpu, registerScene, sceneTurn, warmUp, yieldFrame, adaptiveResolution } from '../lib/env.js';
+import { quality, reducedMotion, lite, tuneRenderer, probeGpu, registerScene, sceneTurn, isPrimary, warmUp, yieldFrame, adaptiveResolution } from '../lib/env.js';
 
 const TAU = Math.PI * 2;
 const wrap = (a) => ((a % TAU) + TAU + Math.PI) % TAU - Math.PI; // to [-π, π)
@@ -321,7 +321,7 @@ export async function createRing(container, { members, onFront, onOpen }) {
     atFloor: () => post.dropBloom(),
   });
   frame(); // the first frame (bloom passes compile, textures upload) happens in the build, not on arrival
-  renderer.setAnimationLoop(() => { if (visible && sceneTurn('ring')) { frame(); adapt(); } });
+  renderer.setAnimationLoop(() => { if (visible && sceneTurn('ring')) { frame(); if (isPrimary('ring')) adapt(); } });
 
   return { goTo, nudge, open, get front() { return state.front; } };
 }

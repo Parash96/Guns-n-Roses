@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { gsap } from '../lib/smooth.js';
 import { velocityTracker, onScreen } from './lazy.js';
 import { drawPiece, livePieces } from './art.js';
-import { quality, lite, tuneRenderer, probeGpu, registerScene, sceneTurn, adaptiveResolution, warmUp, yieldFrame } from '../lib/env.js';
+import { quality, lite, tuneRenderer, probeGpu, registerScene, sceneTurn, isPrimary, adaptiveResolution, warmUp, yieldFrame } from '../lib/env.js';
 
 const vert = /* glsl */ `
   uniform float uTime, uPhase, uAmp, uBend, uAnchor;
@@ -236,7 +236,7 @@ export async function createLiveWall(container, { reducedMotion = false, mobile 
   tick = (_time, deltaMs) => {
     if (!vis.visible || !sceneTurn('livewall')) return;
     frame(Math.min(deltaMs / 1000, 0.05));
-    adapt();
+    if (isPrimary('livewall')) adapt();
   };
   registerScene('livewall', container);
   gsap.ticker.add(tick);

@@ -62,25 +62,30 @@ const decide = () => {
 };
 decide();
 
-let probed = !!cached || !!override || isMobile;
+let probed = false;
 let readyResolve;
+const known = !!cached || !!override || isMobile;
 /** Resolves once the tier is trustworthy (known up front, or after the first scene probed its context). */
-export const tierReady = probed ? Promise.resolve(perfTier) : new Promise((r) => { readyResolve = r; setTimeout(() => r(perfTier), 6000); });
+export const tierReady = known ? Promise.resolve(perfTier) : new Promise((r) => { readyResolve = r; setTimeout(() => r(perfTier), 6000); });
 
 /** Call right after `new THREE.WebGLRenderer(...)`, before shadows/bloom/pixel ratio are set.
- *  Reads the GPU name from that renderer's own context, caches it, and may flip the tier. */
+ *  The first call per page reads the GPU name from that renderer's own context (free), compares
+ *  it with the cached one and re-caches when it differs (GPU switch, blocklist, SwiftShader once).
+ *  The tier may flip; that only affects scenes not yet built. A ?tier= override or a phone keeps its tier. */
 export function probeGpu(renderer) {
   if (!probed) {
     probed = true;
     try {
       const gl = renderer.getContext();
       const ext = gl.getExtension('WEBGL_debug_renderer_info');
-      const r = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
-      gpuRenderer = String(r || '');
-      const weak = isWeakGpu(gpuRenderer) || cores <= 4 || mem <= 4;
-      lsSet('gnr-gpu', JSON.stringify({ r: gpuRenderer, tier: weak ? 'lite' : 'full' }));
-      if (weak !== lite) setTier(weak ? 'lite' : 'full', 'probe');
-      else tierSource = 'probe';
+      const r = String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER) || '');
+      const weak = isWeakGpu(r) || cores <= 4 || mem <= 4;
+      if (r !== cached?.r) lsSet('gnr-gpu', JSON.stringify({ r, tier: weak ? 'lite' : 'full' }));
+      gpuRenderer = r;
+      if (!override && !isMobile) {
+        if (weak !== lite) setTier(weak ? 'lite' : 'full', 'probe');
+        else if (!cached) tierSource = 'probe';
+      }
     } catch { /* unknown GPU: stay on the default */ }
     readyResolve?.(perfTier);
   }
@@ -89,24 +94,31 @@ export function probeGpu(renderer) {
 
 /** Lite-tier frame arbiter. Sections are stacked, so two WebGL scenes overlap only at the seams;
  *  in lite the one showing the most pixels renders every frame and the others every 3rd frame
- *  (a held frame, not a frozen one). Full tier: always true. */
-const scenes = new Map();
+ *  (a held frame, not a frozen one). Full tier: always true.
+ *  Visible area comes from IntersectionObservers (no layout reads); one tick = one browser frame
+ *  (document.timeline.currentTime is the same for every callback in a frame). */
+const scenes = new Map(); // id -> { el, ratio, area }
 let tick = 0, tickAt = -1, primary = null;
-export function registerScene(id, el) { scenes.set(id, el); return () => scenes.delete(id); }
-export function sceneTurn(id) {
-  if (!lite) return true;
-  const now = performance.now();
-  if (now - tickAt > 4) { // a new rAF tick (all loops of one tick run within a ms or two)
-    tickAt = now; tick++;
-    let best = 0; primary = null;
-    for (const [k, el] of scenes) {
-      const r = el.getBoundingClientRect();
-      const a = Math.max(0, Math.min(r.bottom, innerHeight) - Math.max(r.top, 0)) * Math.max(0, Math.min(r.right, innerWidth) - Math.max(r.left, 0));
-      if (a > best) { best = a; primary = k; }
-    }
-  }
-  return primary === null || id === primary || tick % 3 === 0;
+export function registerScene(id, el) {
+  const rec = { el, ratio: 0, area: 0 };
+  scenes.set(id, rec);
+  const thresholds = Array.from({ length: 21 }, (_, i) => i / 20);
+  new IntersectionObserver(([e]) => { rec.ratio = e.intersectionRatio; rec.area = e.intersectionRect.width * e.intersectionRect.height; }, { threshold: thresholds }).observe(el);
+  return () => scenes.delete(id);
 }
+function advance() {
+  const now = document.timeline.currentTime ?? performance.now();
+  if (now === tickAt) return;
+  tickAt = now; tick++;
+  let best = 0; primary = null;
+  for (const [k, rec] of scenes) if (rec.area > best) { best = rec.area; primary = k; }
+}
+/** how much of a registered scene is on screen, 0..1 */
+export const sceneRatio = (id) => scenes.get(id)?.ratio ?? 0;
+/** lite: does this scene have the screen (largest visible area) this frame? Use to feed adaptiveResolution. */
+export function isPrimary(id) { if (!lite) return true; advance(); return primary === null || primary === id; }
+export function sceneTurn(id) { if (!lite) return true; advance(); return primary === null || primary === id || tick % 3 === 0; }
+
 /** Whether WebGL is offered here. A cheap check: probing with a real context costs
  *  ~200 ms of GPU start-up on the main thread at load. A renderer that still fails to
  *  start is caught where it is created (each scene has a DOM fallback). */
@@ -134,6 +146,8 @@ export const yieldFrame = () => new Promise((r) => (globalThis.scheduler?.yield 
  *  frame. When the median of a 40-frame window is over ~20 ms (the GPU can't keep up at
  *  this pixel ratio), it lowers the ratio via apply(pr), never below `min`; if it is still
  *  slow there, atFloor() is called once (e.g. to drop bloom). Strong GPUs never see a change; weak ones settle within a second. */
+let lastScroll = 0;
+addEventListener('scroll', () => { lastScroll = performance.now(); }, { passive: true });
 let gpuScale = 1; // what earlier scenes learned: later ones start there, sparing a resize
 export function adaptiveResolution({ max, min = 1, apply, atFloor }) {
   const top = max;
@@ -141,6 +155,12 @@ export function adaptiveResolution({ max, min = 1, apply, atFloor }) {
   if (pr < max) apply(pr);
   const win = [];
   let last = 0;
+  // a resize reallocates the canvas (~100 ms on an integrated GPU): in lite, wait until scrolling pauses
+  const commit = (v) => {
+    if (!lite) return apply(v);
+    clearTimeout(commit.t);
+    commit.t = setTimeout(() => (performance.now() - lastScroll < 180 ? commit(v) : apply(v)), 200);
+  };
   return () => {
     const now = performance.now();
     const dt = last ? now - last : 0;
@@ -158,7 +178,7 @@ export function adaptiveResolution({ max, min = 1, apply, atFloor }) {
       const next = Math.floor(pr * Math.sqrt(16.7 / med) * 20) / 20;
       pr = Math.max(min, Math.min(pr - 0.1, next));
       gpuScale = Math.min(gpuScale, pr / top);
-      apply(pr); last = 0;
+      commit(pr); last = 0;
     }
   };
 }

@@ -5,7 +5,7 @@
 // it with inertia, and hover lifts and lights it.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { reducedMotion, lite as perfLite, quality, tuneRenderer, probeGpu, registerScene, sceneTurn, warmUp, yieldFrame, adaptiveResolution } from '../lib/env.js';
+import { reducedMotion, lite as perfLite, quality, tuneRenderer, probeGpu, registerScene, sceneTurn, isPrimary, warmUp, yieldFrame, adaptiveResolution } from '../lib/env.js';
 
 const TAU = Math.PI * 2;
 const R = 0.8; // drum radius
@@ -487,6 +487,7 @@ export async function createCylinders(host, opts) {
     tex.anisotropy = Math.min(8, maxAniso);
     const capTex = new THREE.CanvasTexture(capCanvas(era, lite ? 256 : 512));
     capTex.colorSpace = THREE.SRGBColorSpace;
+    renderer.initTexture(tex); renderer.initTexture(capTex); // upload now, inside this drum's task, not all in the first visible frame
     const mat = new THREE.MeshStandardMaterial({
       map: tex, roughness: 0.58, metalness: 0.08,
       emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0,
@@ -709,7 +710,7 @@ export async function createCylinders(host, opts) {
     } else hoverLight.intensity = 0;
 
     renderer.render(scene, camera);
-    adapt();
+    if (isPrimary(sceneId)) adapt();
     if (moving || state.drag) idleFrames = 0; else idleFrames += 1;
     if (idleFrames > 30) { state.running = false; return; } // asleep until something changes
     state.running = true;

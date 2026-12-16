@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { gsap } from '../lib/smooth.js';
 import { velocityTracker, onScreen } from './lazy.js';
-import { quality, lite, tuneRenderer, probeGpu, registerScene, sceneTurn, adaptiveResolution, warmUp, yieldFrame } from '../lib/env.js';
+import { quality, lite, tuneRenderer, probeGpu, registerScene, sceneTurn, isPrimary, adaptiveResolution, warmUp, yieldFrame } from '../lib/env.js';
 
 const vert = /* glsl */ `
   uniform float uVel;
@@ -134,7 +134,7 @@ export async function createWhammyGallery(section, tiles, { pixelRatio = 1.5 } =
       p.mesh.scale.set(r.width, r.height, 1);
     }
     renderer.render(scene, camera);
-    adapt();
+    if (isPrimary('gallery')) adapt();
   };
   const adapt = adaptiveResolution({ max: pixelRatio, min: lite ? quality.floor : 1, apply: (pr) => { renderer.setPixelRatio(pr); resize(); } });
   gsap.ticker.add(tick);

@@ -11,7 +11,7 @@ import { isMobile } from '../lib/env.js';
  * @param {() => Promise<{dispose: () => void}> | {dispose: () => void}} init
  * @param {{ near?: string, far?: string }} [opts]
  */
-export function lazyEffect(el, init, { near = '60% 0px', far = '180% 0px', keep = !isMobile } = {}) {
+export function lazyEffect(el, init, { near = '60% 0px', far = '180% 0px', keep = !isMobile, idleStart = null } = {}) {
   let inst = null;
   let pending = null;
   let wantAlive = false;
@@ -38,6 +38,12 @@ export function lazyEffect(el, init, { near = '60% 0px', far = '180% 0px', keep 
   const nearIO = new IntersectionObserver(([e]) => { if (e.isIntersecting) start(); }, { rootMargin: near });
   nearIO.observe(el);
   if (!keep) new IntersectionObserver(([e]) => { if (!e.isIntersecting) stop(); }, { rootMargin: far }).observe(el);
+  // optional: build in idle time (not while scrolling) when idleStart() says so, e.g. a weak desktop GPU,
+  // where creating a WebGL context is a ~170 ms main-thread stall that would otherwise land mid-scroll
+  if (idleStart && keep) {
+    const go = () => { if (idleStart()) start(); };
+    if ('requestIdleCallback' in window) requestIdleCallback(go, { timeout: 8000 }); else setTimeout(go, 5000);
+  }
   return { get instance() { return inst; } };
 }
 

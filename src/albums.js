@@ -185,7 +185,7 @@ if (pinned) {
     tl.fromTo(p, { d: from }, {
       d: to, duration: dur, ease: 'sine.inOut',
       onUpdate: () => {
-        if (lite) return; // weak GPU: the SVG displacement filter re-rasters a full retina layer every frame (30 ms+); the clip + scale + skew stay
+        if (lite) { el.style.filter = ''; return; } // weak GPU: the SVG displacement filter re-rasters a full retina layer every frame (30 ms+); the clip + scale + skew stay
         dm.setAttribute('scale', p.d.toFixed(1));
         const peak = Math.max(from, to);
         el.style.filter = p.d > 0.5 && p.d < peak - 0.5 ? `url(#warp-${id})` : '';
