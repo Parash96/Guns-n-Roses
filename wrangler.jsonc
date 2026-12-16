@@ -1,0 +1,15 @@
+// Cloudflare Workers config: static assets only (no Worker script).
+// Static asset requests are free and unlimited on the Workers Free plan.
+// Deploy with: npm run deploy
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "gnr-concept",
+  "compatibility_date": "2026-12-16",
+  "assets": {
+    "directory": "./dist",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "none"
+  },
+  "workers_dev": true,
+  "preview_urls": true
+}
