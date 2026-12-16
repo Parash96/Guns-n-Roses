@@ -367,9 +367,10 @@ html.amp-incoming .amp__wipe { clip-path: inset(0 0 0 0); }
   .flap, .nav__brand, .roster a, .footer__index a, .back, .credits__back a, .credit__title a {
     display: inline-block; padding-block: 1rem; margin-block: -1rem;
   }
-  .flap { display: inline-flex; }
+  .flap { display: inline-flex; padding-inline: .4rem; margin-inline: -.4rem; }
   .nav__brand { display: inline-grid; }
   .roster a { padding-inline: .5rem; margin-inline: -.5rem; }
+  .era__lineup a { padding-inline: .3rem; margin-inline: -.3rem; }
   .footer p a, .credit__meta a, .tl-entry a, .era__lineup a, .player__open, .ha__all, .ha__list a, [data-sources] a, .al-index a {
     padding-block: 1rem; margin-block: -1rem;
   }
